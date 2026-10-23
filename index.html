@@ -1,0 +1,4683 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#071a10" id="meta-theme-color" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Truco" />
+    <meta name="application-name" content="Truco Marcador" />
+    <meta name="description" content="Marcador completo de Truco Paulista e Mineiro com placar, séries e sinais" />
+    <link rel="manifest" href="#" id="pwa-manifest-link" />
+    <title>Truco — Marcador Completo</title>
+    <style>
+      :root {
+        --verde-fundo: #071a10;
+        --verde-escuro: #0d2f1e;
+        --verde-mesa: #14452a;
+        --verde-claro: #1f6b41;
+        --dourado: #d4a017;
+        --dourado-claro: #f5c842;
+        --dourado-glow: rgba(212, 160, 23, 0.4);
+        --vermelho: #c0392b;
+        --vermelho-claro: #e74c3c;
+        --vermelho-glow: rgba(231, 76, 60, 0.35);
+        --creme: #f7eed8;
+        --creme-escuro: #d8cba8;
+        --cinza-sub: rgba(247, 238, 216, 0.65);
+        --branco: #ffffff;
+        --card-bg: rgba(7, 26, 16, 0.72);
+        --card-border: rgba(212, 160, 23, 0.22);
+        --radius: 14px;
+        --radius-sm: 8px;
+        --sombra: 0 8px 24px rgba(0, 0, 0, 0.45);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Georgia', serif;
+        background:
+          radial-gradient(ellipse at 50% 0%, rgba(31, 107, 65, 0.25) 0%, transparent 60%),
+          radial-gradient(ellipse at 50% 50%, #14452a 0%, #0d2f1e 50%, #071a10 100%);
+        background-attachment: fixed;
+        min-height: 100dvh;
+        color: var(--creme);
+        overflow-x: hidden;
+        /* Mobile: safe-area insets, sem flex */
+        padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0)
+          env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+      }
+
+      #app {
+        display: flex;
+        flex-direction: column;
+        min-height: 100dvh;
+        max-width: 480px;
+        margin: 0 auto;
+        padding-bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
+      }
+
+      /* ===== HEADER ===== */
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: max(0.65rem, env(safe-area-inset-top, 0.65rem)) 1rem 0.55rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(7, 26, 16, 0.6);
+        backdrop-filter: blur(8px);
+        flex-wrap: nowrap;
+        gap: 0.5rem;
+      }
+      .header-left {
+        display: flex;
+        flex-direction: column;
+      }
+      .header-title {
+        font-size: 1.15rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        color: var(--dourado-claro);
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+      }
+      .header-subtitle {
+        font-size: 0.68rem;
+        color: var(--creme-escuro);
+        opacity: 0.8;
+        letter-spacing: 0.06em;
+        font-family: sans-serif;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: nowrap;
+      }
+      .header-partidas-badge {
+        background: rgba(212, 160, 23, 0.18);
+        border: 1px solid rgba(212, 160, 23, 0.35);
+        color: var(--dourado-claro);
+        padding: 1px 6px;
+        border-radius: 10px;
+        font-weight: 700;
+      }
+      .header-actions {
+        display: flex;
+        gap: 0.4rem;
+        align-items: center;
+      }
+
+      .icon-btn {
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: var(--creme);
+        cursor: pointer;
+        font-size: 1rem;
+        transition: all 0.15s;
+        touch-action: manipulation;
+        flex-shrink: 0;
+      }
+      .icon-btn:active {
+        background: rgba(255, 255, 255, 0.18);
+        transform: scale(0.95);
+      }
+      .icon-btn.highlight {
+        background: rgba(212, 160, 23, 0.15);
+        border-color: rgba(212, 160, 23, 0.4);
+        color: var(--dourado-claro);
+      }
+
+      /* ===== PLACAR PRINCIPAL ===== */
+      .placar-wrapper {
+        padding: 0.75rem 1rem 0;
+      }
+      .placar {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 0.5rem;
+        align-items: center;
+      }
+
+      .time-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: var(--radius);
+        padding: 1.1rem 0.5rem 1rem;
+        text-align: center;
+        position: relative;
+        box-shadow: var(--sombra);
+        transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        min-width: 0;
+      }
+      .time-card.time-nos {
+        border-top: 3px solid var(--dourado);
+      }
+      .time-card.time-eles {
+        border-top: 3px solid var(--vermelho-claro);
+      }
+
+      .time-card.liderando {
+        box-shadow:
+          0 0 0 2px var(--dourado),
+          0 4px 20px var(--dourado-glow);
+      }
+      .time-card.mao11 {
+        box-shadow:
+          0 0 0 2px #f0c040,
+          0 0 24px rgba(240, 192, 64, 0.45);
+        animation: pulso11 1.6s ease-in-out infinite;
+      }
+      @keyframes pulso11 {
+        0%,
+        100% {
+          box-shadow:
+            0 0 0 2px rgba(240, 192, 64, 0.6),
+            0 0 12px rgba(240, 192, 64, 0.25);
+        }
+        50% {
+          box-shadow:
+            0 0 0 2px #f0c040,
+            0 0 28px rgba(240, 192, 64, 0.6);
+        }
+      }
+
+      .time-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 0.25rem 0.2rem;
+      }
+      .time-nome {
+        font-size: 0.88rem;
+        font-family: sans-serif;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        color: var(--creme-escuro);
+        cursor: pointer;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 90px;
+      }
+      .time-nome:hover {
+        text-decoration: underline;
+        color: var(--branco);
+      }
+
+      .time-partidas-count {
+        font-size: 0.65rem;
+        font-family: sans-serif;
+        color: var(--dourado-claro);
+        background: rgba(212, 160, 23, 0.14);
+        border-radius: 4px;
+        padding: 1px 4px;
+      }
+
+      .time-pontos-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .time-pontos {
+        font-size: 5.5rem;
+        font-weight: 900;
+        line-height: 1;
+        color: var(--creme);
+        text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+        font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        user-select: none;
+        letter-spacing: -0.03em;
+      }
+      .time-pontos.pop {
+        animation: pop 0.35s cubic-bezier(0.18, 1.6, 0.4, 1);
+      }
+      @keyframes pop {
+        0% {
+          transform: scale(1.35);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      /* Micro botoes de ajuste rapido (+ / -) */
+      .time-quick-adj {
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .btn-mini-adj {
+        width: 38px;
+        height: 32px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--creme-escuro);
+        font-size: 0.9rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        touch-action: manipulation;
+        transition: all 0.12s;
+      }
+      .btn-mini-adj:active {
+        background: rgba(255, 255, 255, 0.2);
+        transform: scale(0.92);
+      }
+
+      /* Riscos (Tally Marks estilo Truco) */
+      .marcador-riscos {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 0.6rem;
+        min-height: 24px;
+      }
+      .feixe-5 {
+        position: relative;
+        width: 30px;
+        height: 20px;
+        display: inline-flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 1px;
+      }
+      .risco {
+        width: 3px;
+        height: 19px;
+        background: var(--dourado);
+        border-radius: 2px;
+        opacity: 0.9;
+      }
+      .risco-diagonal {
+        position: absolute;
+        top: 8px;
+        left: -3px;
+        width: 36px;
+        height: 3px;
+        background: var(--dourado);
+        transform: rotate(-28deg);
+        transform-origin: center;
+        border-radius: 2px;
+        box-shadow: 0 0 2px rgba(0, 0, 0, 0.4);
+      }
+
+      .vs-area {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+      .vs-texto {
+        font-size: 0.85rem;
+        color: var(--creme-escuro);
+        opacity: 0.45;
+        font-family: sans-serif;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+      }
+      .rodada-badge {
+        font-size: 0.65rem;
+        font-family: sans-serif;
+        color: var(--dourado-claro);
+        background: rgba(212, 160, 23, 0.15);
+        border: 1px solid rgba(212, 160, 23, 0.3);
+        border-radius: 20px;
+        padding: 2px 8px;
+        white-space: nowrap;
+      }
+
+      /* ===== STATUS MÃOS (3 BOLINHAS) ===== */
+      .maos-status {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.6rem 1rem 0.35rem;
+      }
+      .dots-container {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 30px;
+        padding: 6px 14px;
+      }
+      .mao-dot-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+      .mao-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        background: transparent;
+        transition: all 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
+      }
+      .mao-dot.nos {
+        background: var(--dourado);
+        border-color: var(--dourado);
+        box-shadow: 0 0 8px var(--dourado-glow);
+        transform: scale(1.15);
+      }
+      .mao-dot.eles {
+        background: var(--vermelho-claro);
+        border-color: var(--vermelho-claro);
+        box-shadow: 0 0 8px var(--vermelho-glow);
+        transform: scale(1.15);
+      }
+      .mao-dot.empate {
+        background: rgba(255, 255, 255, 0.5);
+        border-color: rgba(255, 255, 255, 0.7);
+        transform: scale(1.05);
+      }
+      .mao-dot-num {
+        font-size: 0.55rem;
+        font-family: sans-serif;
+        color: var(--creme-escuro);
+        opacity: 0.6;
+      }
+      .mao-label {
+        font-size: 0.68rem;
+        font-family: sans-serif;
+        color: var(--creme-escuro);
+        opacity: 0.8;
+        text-align: center;
+      }
+
+      /* ===== WIDGET DISTRIBUIDOR (DANDO AS CARTAS) ===== */
+      .distribuidor-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.4rem 1rem 0.2rem;
+        gap: 0.5rem;
+      }
+      .dist-card {
+        background: rgba(0, 0, 0, 0.22);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: var(--radius);
+        padding: 0.5rem 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+        min-width: 0;
+      }
+      .distribuidor-svg-wrap {
+        position: relative;
+        width: 90px;
+        height: 90px;
+        flex-shrink: 0;
+      }
+      .distribuidor-svg-wrap svg {
+        width: 100%;
+        height: 100%;
+      }
+
+      .dist-circulo {
+        fill: rgba(0, 0, 0, 0.45);
+        stroke: rgba(255, 255, 255, 0.12);
+        stroke-width: 1.5;
+      }
+      .dist-pos {
+        fill: rgba(255, 255, 255, 0.08);
+        stroke: rgba(255, 255, 255, 0.22);
+        stroke-width: 1.5;
+        transition: all 0.25s;
+        cursor: pointer;
+      }
+      .dist-pos.time-nos-pos {
+        stroke: rgba(212, 160, 23, 0.4);
+      }
+      .dist-pos.time-eles-pos {
+        stroke: rgba(231, 76, 60, 0.4);
+      }
+      .dist-pos.ativo {
+        fill: rgba(212, 160, 23, 0.35);
+        stroke: var(--dourado-claro);
+        stroke-width: 2.5;
+        filter: drop-shadow(0 0 5px rgba(212, 160, 23, 0.7));
+      }
+      .dist-pos-num {
+        font-size: 8.5px;
+        font-family: sans-serif;
+        font-weight: 800;
+        fill: rgba(255, 255, 255, 0.7);
+        text-anchor: middle;
+        dominant-baseline: central;
+        pointer-events: none;
+      }
+      .dist-pos-num.ativo {
+        fill: var(--dourado-claro);
+      }
+
+      .dist-gear-btn {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 24px;
+        height: 24px;
+        background: rgba(13, 47, 30, 0.9);
+        border: 1px solid rgba(212, 160, 23, 0.45);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        cursor: pointer;
+        color: var(--dourado-claro);
+        transition: all 0.2s;
+      }
+      .dist-gear-btn:hover {
+        background: rgba(212, 160, 23, 0.3);
+      }
+
+      .distribuidor-info {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .dist-info-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .dist-info-titulo {
+        font-size: 0.62rem;
+        font-family: sans-serif;
+        letter-spacing: 0.06em;
+        color: var(--creme-escuro);
+        opacity: 0.65;
+      }
+      .dist-info-jogador {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: var(--dourado-claro);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .dist-info-mao-tag {
+        font-size: 0.68rem;
+        font-family: sans-serif;
+        color: var(--creme);
+        opacity: 0.85;
+        margin-top: 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .dist-sentido {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.65rem;
+        font-family: sans-serif;
+        color: rgba(255, 255, 255, 0.45);
+        margin-top: 3px;
+        cursor: pointer;
+      }
+      .dist-sentido:hover {
+        color: var(--dourado-claro);
+      }
+
+      /* ===== VALOR DA RODADA ===== */
+      .valor-rodada {
+        margin: 0.35rem 1rem 0;
+        background: rgba(212, 160, 23, 0.12);
+        border: 1px solid rgba(212, 160, 23, 0.32);
+        border-radius: var(--radius-sm);
+        padding: 0.5rem 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .valor-label {
+        font-size: 0.68rem;
+        font-family: sans-serif;
+        color: var(--dourado-claro);
+        opacity: 0.85;
+        letter-spacing: 0.06em;
+        font-weight: 600;
+      }
+      .valor-nome {
+        font-size: 0.85rem;
+        font-family: sans-serif;
+        color: var(--creme);
+        font-weight: 700;
+      }
+      .valor-num {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--dourado-claro);
+        text-shadow: 0 0 10px var(--dourado-glow);
+      }
+
+      /* ===== ALERTA MÃO DE 11 E MÃO DE FERRO ===== */
+      .mao11-alerta {
+        margin: 0.4rem 1rem 0;
+        background: rgba(212, 160, 23, 0.18);
+        border: 1px solid rgba(212, 160, 23, 0.6);
+        border-radius: var(--radius-sm);
+        padding: 0.65rem 0.85rem;
+        text-align: center;
+        animation: pulso11 1.8s ease-in-out infinite;
+      }
+      .mao11-alerta.mao-ferro {
+        background: rgba(192, 57, 43, 0.22);
+        border-color: rgba(231, 76, 60, 0.7);
+        animation: pulsoFerro 1.4s ease-in-out infinite;
+      }
+      @keyframes pulsoFerro {
+        0%,
+        100% {
+          box-shadow:
+            0 0 0 2px rgba(231, 76, 60, 0.4),
+            0 0 12px rgba(231, 76, 60, 0.25);
+        }
+        50% {
+          box-shadow:
+            0 0 0 2px #e74c3c,
+            0 0 24px rgba(231, 76, 60, 0.55);
+        }
+      }
+      .mao11-titulo {
+        font-size: 0.88rem;
+        font-weight: 800;
+        color: var(--dourado-claro);
+        letter-spacing: 0.04em;
+      }
+      .mao-ferro .mao11-titulo {
+        color: #ff8a80;
+      }
+      .mao11-sub {
+        font-size: 0.72rem;
+        font-family: sans-serif;
+        color: var(--creme);
+        opacity: 0.9;
+        margin-top: 0.25rem;
+        line-height: 1.3;
+      }
+      .mao11-acoes {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+        justify-content: center;
+      }
+
+      /* ===== ESTADO TRUCO PENDENTE ===== */
+      .truco-estado {
+        background: rgba(192, 57, 43, 0.2);
+        border: 1px solid rgba(231, 76, 60, 0.55);
+        border-radius: var(--radius-sm);
+        padding: 0.6rem 0.9rem;
+        margin: 0.4rem 1rem 0;
+        text-align: center;
+        box-shadow: 0 4px 16px var(--vermelho-glow);
+        animation: pulsoFerro 1.5s ease-in-out infinite;
+      }
+      .truco-estado-titulo {
+        font-size: 1.15rem;
+        font-weight: 900;
+        color: #ff8a80;
+        letter-spacing: 0.04em;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      }
+      .truco-estado-sub {
+        font-size: 0.75rem;
+        font-family: sans-serif;
+        color: var(--creme);
+        opacity: 0.92;
+        margin-top: 0.2rem;
+      }
+
+      /* ===== SECAO DE ACOES ===== */
+      .secao {
+        padding: 0.55rem 1rem 0;
+      }
+      .secao-titulo {
+        font-size: 0.64rem;
+        font-family: sans-serif;
+        letter-spacing: 0.09em;
+        color: var(--creme-escuro);
+        opacity: 0.65;
+        margin-bottom: 0.4rem;
+        font-weight: 700;
+      }
+
+      /* ===== BOTOES DE MAO (QUEM GANHOU A VAZA) ===== */
+      .btns-mao {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 0.45rem;
+      }
+      .btn-mao {
+        padding: 0.6rem 0.25rem;
+        border-radius: var(--radius-sm);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--creme);
+        font-size: 0.75rem;
+        font-family: sans-serif;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.12s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        touch-action: manipulation;
+        box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+        min-height: 56px;
+        justify-content: center;
+      }
+      .btn-mao:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+      }
+      .btn-mao.nos {
+        background: rgba(212, 160, 23, 0.18);
+        border-color: rgba(212, 160, 23, 0.45);
+        color: var(--dourado-claro);
+      }
+      .btn-mao.nos:active {
+        background: rgba(212, 160, 23, 0.32);
+      }
+      .btn-mao.empate {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+      .btn-mao.eles {
+        background: rgba(192, 57, 43, 0.2);
+        border-color: rgba(231, 76, 60, 0.45);
+        color: #ff8a80;
+      }
+      .btn-mao.eles:active {
+        background: rgba(192, 57, 43, 0.35);
+      }
+      .btn-mao-icone {
+        font-size: 1.1rem;
+      }
+      .btn-mao-txt {
+        font-size: 0.68rem;
+        letter-spacing: 0.02em;
+        max-width: 95%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* ===== BOTOES DE TRUCO ===== */
+      .btns-truco {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.45rem;
+      }
+
+      .btn-truco {
+        padding: 0.7rem 0.5rem;
+        border-radius: var(--radius-sm);
+        border: none;
+        font-size: 0.85rem;
+        font-family: sans-serif;
+        font-weight: 800;
+        cursor: pointer;
+        transition: all 0.12s;
+        touch-action: manipulation;
+        letter-spacing: 0.02em;
+        box-shadow:
+          0 4px 0 rgba(0, 0, 0, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+        min-height: 48px;
+        word-break: break-word;
+        hyphens: auto;
+      }
+      .btn-truco:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+      }
+      .btn-truco:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+      }
+
+      .btn-pedir {
+        background: linear-gradient(180deg, #c0392b 0%, #8e251a 100%);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+      }
+      .btn-pedir.nos-cor {
+        background: linear-gradient(180deg, #b8860b 0%, #7d5a04 100%);
+        color: #fff8e1;
+      }
+      .btn-pedir.eles-cor {
+        background: linear-gradient(180deg, #c0392b 0%, #8e251a 100%);
+        color: #ffebee;
+      }
+
+      .btn-aceitar {
+        background: linear-gradient(180deg, #27ae60 0%, #196f3d 100%);
+        color: #e8fff0;
+      }
+      .btn-recusar {
+        background: linear-gradient(180deg, #7f8c8d 0%, #515a5a 100%);
+        color: #f0f0f0;
+      }
+
+      .btn-neutro {
+        padding: 0.6rem 0.5rem;
+        border-radius: var(--radius-sm);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--creme);
+        font-size: 0.78rem;
+        font-family: sans-serif;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: manipulation;
+        transition: all 0.12s;
+        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      .btn-neutro:active {
+        transform: translateY(2px);
+        box-shadow: none;
+      }
+      .btn-neutro.danger {
+        border-color: rgba(192, 57, 43, 0.5);
+        color: #ff8a80;
+      }
+      .btn-neutro.full {
+        width: 100%;
+      }
+
+      /* ===== HISTORICO INLINE ===== */
+      .historico-lista {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        max-height: min(150px, 25dvh);
+        overflow-y: auto;
+        padding-right: 2px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .historico-lista::-webkit-scrollbar {
+        width: 4px;
+      }
+      .historico-lista::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .historico-lista::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 2px;
+      }
+
+      .hist-item {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: rgba(0, 0, 0, 0.22);
+        border-radius: var(--radius-sm);
+        padding: 0.35rem 0.6rem;
+        font-size: 0.72rem;
+        font-family: sans-serif;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+      .hist-rodada {
+        color: var(--dourado-claro);
+        font-weight: 800;
+        min-width: 26px;
+      }
+      .hist-desc {
+        flex: 1;
+        color: var(--creme-escuro);
+        opacity: 0.9;
+      }
+      .hist-pts {
+        font-weight: 800;
+        font-size: 0.78rem;
+      }
+      .hist-pts.nos {
+        color: var(--dourado-claro);
+      }
+      .hist-pts.eles {
+        color: #ff8a80;
+      }
+
+      /* ===== SEPARADOR ===== */
+      .sep {
+        height: 1px;
+        background: rgba(255, 255, 255, 0.07);
+        margin: 0.4rem 1rem;
+      }
+      .gap {
+        height: 0.5rem;
+      }
+
+      /* ===== MODAL & OVERLAYS ===== */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.78);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        z-index: 100;
+        backdrop-filter: blur(5px);
+        overflow-y: auto;
+      }
+      .overlay.hidden {
+        display: none;
+      }
+
+      .modal {
+        background: radial-gradient(ellipse at 50% 0%, #1f5736, #0d2f1e);
+        border: 1px solid rgba(212, 160, 23, 0.35);
+        border-radius: var(--radius);
+        padding: 1.4rem;
+        width: 100%;
+        max-width: min(360px, 92vw);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+        overflow-x: hidden;
+      }
+      .modal.vitoria {
+        border-color: var(--dourado);
+        box-shadow: 0 0 40px rgba(212, 160, 23, 0.35);
+      }
+      .modal-titulo {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: var(--dourado-claro);
+        text-align: center;
+        margin-bottom: 0.2rem;
+      }
+      .modal-sub {
+        font-size: 0.8rem;
+        font-family: sans-serif;
+        color: var(--creme-escuro);
+        text-align: center;
+        opacity: 0.85;
+        margin-bottom: 1rem;
+      }
+      .modal-btns {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .input-grupo {
+        margin-bottom: 0.75rem;
+      }
+      .input-label {
+        font-size: 0.7rem;
+        font-family: sans-serif;
+        color: var(--creme-escuro);
+        opacity: 0.8;
+        margin-bottom: 0.35rem;
+        display: block;
+        letter-spacing: 0.05em;
+        font-weight: 700;
+      }
+      .input-campo {
+        width: 100%;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: var(--radius-sm);
+        color: var(--creme);
+        font-size: 0.95rem;
+        font-family: sans-serif;
+        padding: 0.6rem 0.75rem;
+        outline: none;
+        transition: border-color 0.15s;
+      }
+      .input-campo:focus {
+        border-color: var(--dourado);
+      }
+
+      .toggle-grupo {
+        display: flex;
+        gap: 0.4rem;
+      }
+      .toggle-btn {
+        flex: 1;
+        padding: 0.5rem 0.3rem;
+        border-radius: var(--radius-sm);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--creme-escuro);
+        opacity: 0.75;
+        font-size: 0.78rem;
+        font-family: sans-serif;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: manipulation;
+        transition: all 0.15s;
+        min-height: 40px;
+        text-align: center;
+        word-break: break-word;
+      }
+      .toggle-btn.ativo {
+        background: rgba(212, 160, 23, 0.25);
+        border-color: var(--dourado);
+        color: var(--dourado-claro);
+        opacity: 1;
+      }
+
+      /* Vitoria */
+      .vitoria-emoji {
+        font-size: 3.5rem;
+        text-align: center;
+        margin-bottom: 0.4rem;
+        animation: winPop 0.5s cubic-bezier(0.2, 1.8, 0.4, 1);
+      }
+      @keyframes winPop {
+        0% {
+          transform: scale(0.3);
+          opacity: 0;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+      .vitoria-nome {
+        font-size: 1.7rem;
+        font-weight: 900;
+        color: var(--dourado);
+        text-align: center;
+        text-shadow: 0 2px 14px rgba(212, 160, 23, 0.6);
+        word-break: break-word;
+      }
+      .vitoria-placar {
+        font-size: 0.9rem;
+        font-family: sans-serif;
+        color: var(--creme);
+        text-align: center;
+        margin: 0.4rem 0 1rem;
+        opacity: 0.9;
+      }
+
+      /* Card Vira e Manilhas Modal */
+      .cartas-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 0.4rem;
+        margin: 0.7rem 0;
+      }
+      .carta-btn {
+        padding: 0.5rem 0.15rem;
+        border-radius: var(--radius-sm);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--creme);
+        font-size: 1rem;
+        font-weight: 800;
+        font-family: sans-serif;
+        cursor: pointer;
+        transition: all 0.15s;
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .carta-btn.selecionada {
+        background: var(--dourado);
+        border-color: var(--dourado-claro);
+        color: #111;
+        box-shadow: 0 0 10px var(--dourado-glow);
+      }
+      .manilha-display-box {
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(212, 160, 23, 0.3);
+        border-radius: var(--radius-sm);
+        padding: 0.75rem;
+        margin-top: 0.6rem;
+      }
+      .manilha-nome-destaque {
+        font-size: 1.1rem;
+        font-weight: 900;
+        color: var(--dourado-claro);
+        text-align: center;
+        margin-bottom: 0.4rem;
+      }
+      .manilha-naipes-row {
+        display: flex;
+        justify-content: space-around;
+        font-size: 0.78rem;
+        font-family: sans-serif;
+        gap: 4px;
+        text-align: center;
+        flex-wrap: wrap;
+      }
+      .naipe-item {
+        background: rgba(255, 255, 255, 0.06);
+        padding: 0.35rem 0.4rem;
+        border-radius: 4px;
+        flex: 1;
+      }
+      .naipe-item.paus {
+        color: #81c784;
+      }
+      .naipe-item.copas {
+        color: #e57373;
+      }
+      .naipe-item.espadas {
+        color: #64b5f6;
+      }
+      .naipe-item.ouros {
+        color: #ffd54f;
+      }
+
+      /* ===== TEMA CLARO =====
+         Paleta de camadas (da mais profunda à mais elevada):
+         L0 body:    #dde8dc  — fundo geral esverdeado suave
+         L1 #app:    #eaf2e9  — container principal
+         L2 seções:  #f2f7f2  — áreas de conteúdo
+         L3 cards:   #ffffff  — cards de time e elementos elevados
+         L4 botões:  #e4ede3  — botões neutros e itens interativos
+         Texto principal: #1c2b1f  (verde-escuro quase preto)
+         Texto secundário: #4a6350  (verde médio)
+         Dourado adaptado: #7a5800   (âmbar escuro legível)
+      ================================================================ */
+      html.tema-claro {
+        --creme:        #1c2b1f;
+        --creme-escuro: #4a6350;
+        --cinza-sub:    rgba(28,43,31,0.55);
+        --dourado:      #7a5800;
+        --dourado-claro:#7a5800;
+        --dourado-glow: rgba(122,88,0,0.25);
+        --card-bg:      #ffffff;
+        --card-border:  rgba(60,100,70,0.18);
+        --sombra:       0 2px 12px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.06);
+        --radius: 14px;
+        --radius-sm: 8px;
+      }
+
+      /* Body e app — camadas distintas */
+      html.tema-claro body {
+        background: #dde8dc;
+        background-attachment: fixed;
+        color: #1c2b1f;
+      }
+      html.tema-claro #app {
+        background: #eaf2e9;
+        border-color: rgba(60,100,70,0.15);
+        box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+      }
+
+      /* Header — camada elevada com borda inferior */
+      html.tema-claro .header {
+        background: #ffffff;
+        border-bottom: 1.5px solid rgba(60,100,70,0.15);
+        box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+      }
+      html.tema-claro .header-title  { color: #7a5800; }
+      html.tema-claro .header-subtitle { color: #4a6350; opacity: 1; }
+
+      /* Botões do header — distintos do fundo branco */
+      html.tema-claro .icon-btn {
+        background: #eaf2e9;
+        border: 1.5px solid rgba(60,100,70,0.22);
+        color: #1c2b1f;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      }
+      html.tema-claro .icon-btn:hover { background: #dff0dc; }
+
+      /* Cards de time — mais elevados, com sombra */
+      html.tema-claro .time-card {
+        background: #ffffff;
+        border: 1.5px solid rgba(60,100,70,0.18);
+        box-shadow: 0 2px 10px rgba(0,0,0,0.09), 0 1px 3px rgba(0,0,0,0.05);
+      }
+      html.tema-claro .time-card.liderando {
+        box-shadow: 0 0 0 2px #7a5800, 0 4px 16px rgba(122,88,0,0.2);
+      }
+      html.tema-claro .time-pontos { color: #1c2b1f; }
+      html.tema-claro .time-nome   { color: #4a6350; }
+      html.tema-claro .risco, html.tema-claro .risco-diagonal { background: #7a5800; }
+
+      /* Área entre placar e ações — seção de fundo médio */
+      html.tema-claro .distribuidor-wrapper { background: transparent; }
+      html.tema-claro .dist-card {
+        background: #f2f7f2;
+        border: 1px solid rgba(60,100,70,0.14);
+      }
+      html.tema-claro .dist-info-jogador { color: #7a5800; }
+      html.tema-claro .dist-info-titulo  { color: #4a6350; opacity: 1; }
+      html.tema-claro .dist-info-mao-tag { color: #1c2b1f; }
+      html.tema-claro .dist-sentido      { color: #4a6350; }
+
+      /* Valor da rodada */
+      html.tema-claro .valor-rodada {
+        background: #fff8e6;
+        border: 1.5px solid rgba(122,88,0,0.28);
+      }
+      html.tema-claro .valor-label { color: #7a5800; opacity: 1; }
+      html.tema-claro .valor-nome  { color: #1c2b1f; }
+      html.tema-claro .valor-num   { color: #7a5800; text-shadow: none; }
+
+      /* Separadores */
+      html.tema-claro .sep { background: rgba(60,100,70,0.14); }
+
+      /* Títulos de seção */
+      html.tema-claro .secao-titulo { color: #4a6350; opacity: 1; }
+
+      /* Alertas */
+      html.tema-claro .mao11-alerta {
+        background: #fff8e6;
+        border-color: rgba(122,88,0,0.35);
+      }
+      html.tema-claro .mao11-titulo { color: #7a5800; }
+      html.tema-claro .mao11-sub    { color: #4a6350; }
+      html.tema-claro .truco-estado {
+        background: #fff0ee;
+        border-color: rgba(192,57,43,0.35);
+      }
+      html.tema-claro .truco-estado-titulo { color: #c0392b; }
+      html.tema-claro .truco-estado-sub    { color: #4a6350; }
+
+      /* Timer */
+      html.tema-claro .timer-bar {
+        background: #f2f7f2;
+        border-color: rgba(60,100,70,0.18);
+      }
+      html.tema-claro .timer-display { color: #1c2b1f; }
+      html.tema-claro .timer-label   { color: #4a6350; opacity: 1; }
+      html.tema-claro .timer-btn {
+        background: #e4ede3;
+        border-color: rgba(60,100,70,0.2);
+        color: #1c2b1f;
+      }
+
+      /* Botões de mão (3 blocos: Nós / Empate / Eles) */
+      html.tema-claro .btn-mao {
+        background: #e4ede3;
+        border: 1.5px solid rgba(60,100,70,0.2);
+        color: #1c2b1f;
+        box-shadow: 0 2px 0 rgba(0,0,0,0.1);
+      }
+      html.tema-claro .btn-mao.nos-win {
+        background: #d6edda;
+        border-color: rgba(40,140,70,0.4);
+      }
+      html.tema-claro .btn-mao.eles-win {
+        background: #fde8e6;
+        border-color: rgba(192,57,43,0.35);
+      }
+      html.tema-claro .btn-mao-txt { color: #4a6350; }
+
+      /* Botões de truco — mantêm as cores fortes (vermelhos/verdes) */
+      /* Apenas sombra adaptada */
+      html.tema-claro .btn-truco {
+        box-shadow: 0 3px 0 rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.25);
+      }
+
+      /* Botões neutros */
+      html.tema-claro .btn-neutro {
+        background: #e4ede3;
+        border: 1.5px solid rgba(60,100,70,0.22);
+        color: #1c2b1f;
+        box-shadow: 0 2px 0 rgba(0,0,0,0.08);
+      }
+      html.tema-claro .btn-neutro:hover  { background: #d8e8d6; }
+      html.tema-claro .btn-neutro.danger { border-color: rgba(192,57,43,0.4); color: #c0392b; }
+
+      /* Histórico inline */
+      html.tema-claro .hist-item {
+        background: #f2f7f2;
+        border: 1px solid rgba(60,100,70,0.12);
+        color: #1c2b1f;
+      }
+      html.tema-claro .hist-rodada { color: #7a5800; }
+      html.tema-claro .hist-desc   { color: #4a6350; }
+
+      /* Badge de rodada */
+      html.tema-claro .rodada-badge {
+        background: rgba(122,88,0,0.1);
+        border-color: rgba(122,88,0,0.25);
+        color: #7a5800;
+      }
+
+      /* Dots das mãos */
+      html.tema-claro .mao-dot { border-color: rgba(60,100,70,0.3); }
+      html.tema-claro .maos-status-label { color: #4a6350; }
+
+      /* VS area */
+      html.tema-claro .vs-texto { color: #4a6350; }
+
+      /* Modais — branco elevado */
+      html.tema-claro .overlay { background: rgba(0,0,0,0.45); }
+      html.tema-claro .modal {
+        background: #ffffff;
+        border: 1.5px solid rgba(60,100,70,0.15);
+        box-shadow: 0 16px 48px rgba(0,0,0,0.18);
+      }
+      html.tema-claro .modal-titulo { color: #7a5800; }
+      html.tema-claro .modal-sub    { color: #4a6350; opacity: 1; }
+
+      html.tema-claro .input-label { color: #4a6350; opacity: 1; }
+      html.tema-claro .input-campo {
+        background: #f2f7f2;
+        border: 1.5px solid rgba(60,100,70,0.22);
+        color: #1c2b1f;
+      }
+      html.tema-claro .input-campo:focus { border-color: #7a5800; }
+
+      html.tema-claro .toggle-btn {
+        background: #e4ede3;
+        border: 1.5px solid rgba(60,100,70,0.2);
+        color: #4a6350;
+        opacity: 1;
+      }
+      html.tema-claro .toggle-btn.ativo {
+        background: #fff8e6;
+        border-color: #7a5800;
+        color: #7a5800;
+      }
+
+      /* Cards de sinais */
+      html.tema-claro .sinal-card {
+        background: #f2f7f2;
+        border: 1.5px solid rgba(60,100,70,0.16);
+      }
+      html.tema-claro .sinal-gesto { color: #4a6350; opacity: 1; }
+
+      /* Séries */
+      html.tema-claro .serie-item {
+        background: #f2f7f2;
+        border-color: rgba(60,100,70,0.12);
+        color: #1c2b1f;
+      }
+      html.tema-claro .serie-num  { color: #7a5800; }
+      html.tema-claro .serie-sep  { color: rgba(60,100,70,0.3); }
+      html.tema-claro .series-totais {
+        background: #fff8e6;
+        border-color: rgba(122,88,0,0.25);
+      }
+      html.tema-claro .series-total-num   { color: #7a5800; }
+      html.tema-claro .series-total-label { color: #4a6350; opacity: 1; }
+
+      /* Manilha */
+      html.tema-claro .manilha-display-box {
+        background: #f2f7f2;
+        border-color: rgba(60,100,70,0.14);
+      }
+
+      /* Toast */
+      html.tema-claro .toast {
+        background: rgba(28,43,31,0.92);
+        color: #f7eed8;
+        border-color: rgba(60,100,70,0.3);
+      }
+
+      /* Vitória */
+      html.tema-claro .vitoria-nome   { color: #7a5800; }
+      html.tema-claro .vitoria-placar { color: #4a6350; }
+
+      /* ===== TEMPORIZADOR ===== */
+      .timer-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0 1rem;
+        background: rgba(0,0,0,0.2);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: var(--radius-sm);
+        padding: 0.4rem 0.75rem;
+        transition: background 0.3s, border-color 0.3s;
+      }
+      .timer-bar.alerta {
+        background: rgba(192,57,43,0.2);
+        border-color: rgba(231,76,60,0.5);
+        animation: piscar-timer 0.8s ease-in-out infinite;
+      }
+      @keyframes piscar-timer {
+        0%,100% { opacity: 1; }
+        50% { opacity: 0.65; }
+      }
+      .timer-display {
+        font-size: 1.3rem;
+        font-weight: 900;
+        font-family: 'Courier New', monospace;
+        color: var(--creme);
+        letter-spacing: 0.05em;
+        min-width: 52px;
+        text-align: center;
+      }
+      .timer-display.alerta { color: #ff6b6b; }
+      .timer-btns { display: flex; gap: 0.3rem; margin-left: auto; }
+      .timer-btn {
+        width: 32px; height: 32px;
+        border-radius: 50%;
+        border: 1px solid rgba(255,255,255,0.15);
+        background: rgba(255,255,255,0.08);
+        color: var(--creme);
+        font-size: 0.85rem;
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        touch-action: manipulation;
+        transition: background 0.12s;
+      }
+      .timer-btn:active { background: rgba(255,255,255,0.2); }
+      .timer-label {
+        font-size: 0.6rem;
+        font-family: sans-serif;
+        color: var(--creme-escuro);
+        opacity: 0.6;
+        letter-spacing: 0.06em;
+      }
+
+      /* ===== PLACAR DE SERIES ===== */
+      .series-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        margin: 0.5rem 0;
+        max-height: 50dvh;
+        overflow-y: auto;
+      }
+      .serie-item {
+        display: grid;
+        grid-template-columns: 28px 1fr auto 1fr 28px;
+        align-items: center;
+        gap: 0.4rem;
+        background: rgba(0,0,0,0.22);
+        border-radius: var(--radius-sm);
+        padding: 0.45rem 0.6rem;
+        border: 1px solid rgba(255,255,255,0.06);
+        font-family: sans-serif;
+        font-size: 0.72rem;
+      }
+      .serie-num { color: var(--dourado-claro); font-weight: 700; text-align: center; }
+      .serie-pts { font-weight: 900; font-size: 1.05rem; text-align: center; }
+      .serie-pts.venceu { color: var(--dourado-claro); }
+      .serie-pts.perdeu { color: rgba(255,255,255,0.4); }
+      .serie-sep { text-align: center; color: rgba(255,255,255,0.25); font-size: 0.7rem; }
+      .serie-vencedor-badge {
+        font-size: 0.58rem; font-weight: 700; letter-spacing: 0.05em;
+        color: var(--dourado-claro); text-align: center; opacity: 0.8;
+      }
+      .series-totais {
+        display: flex; justify-content: space-around; align-items: center;
+        background: rgba(212,160,23,0.1);
+        border: 1px solid rgba(212,160,23,0.25);
+        border-radius: var(--radius-sm);
+        padding: 0.6rem;
+        margin-top: 0.5rem;
+      }
+      .series-total-num { font-size: 2rem; font-weight: 900; color: var(--dourado-claro); }
+      .series-total-label { font-size: 0.6rem; font-family: sans-serif; color: var(--creme-escuro); opacity: 0.7; letter-spacing: 0.06em; }
+
+      /* ===== MODAL SINAIS DO TRUCO ===== */
+      .sinais-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.55rem;
+        margin: 0.75rem 0 0.5rem;
+      }
+      .sinal-card {
+        background: rgba(0,0,0,0.3);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: var(--radius-sm);
+        padding: 0.7rem 0.5rem 0.6rem;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.25rem;
+        transition: border-color 0.2s;
+      }
+      .sinal-card.paus   { border-color: rgba(129,199,132,0.4); }
+      .sinal-card.copas  { border-color: rgba(229,115,115,0.4); }
+      .sinal-card.espadas{ border-color: rgba(100,181,246,0.4); }
+      .sinal-card.ouros  { border-color: rgba(255,213,79,0.4);  }
+
+      /* Mini carta SVG inline */
+      .sinal-carta-wrap {
+        width: 52px;
+        height: 68px;
+        background: #f5ead0;
+        border-radius: 6px;
+        border: 1.5px solid rgba(0,0,0,0.25);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+        flex-shrink: 0;
+      }
+      .sinal-carta-valor {
+        font-size: 1.1rem;
+        font-weight: 900;
+        font-family: sans-serif;
+        line-height: 1;
+        position: absolute;
+        top: 4px;
+        left: 5px;
+      }
+      .sinal-carta-naipe {
+        font-size: 1.6rem;
+        line-height: 1;
+      }
+      .sinal-carta-valor.vm { color: #111; }  /* valor canto — preto default */
+      .sinal-carta-valor.vermelho { color: #c0392b; }
+      .sinal-carta-naipe.vermelho { color: #c0392b; }
+
+      .sinal-emoji {
+        font-size: 1.6rem;
+        line-height: 1;
+        margin: 0.1rem 0;
+      }
+      .sinal-nome {
+        font-size: 0.72rem;
+        font-weight: 800;
+        font-family: sans-serif;
+        letter-spacing: 0.05em;
+      }
+      .sinal-nome.paus   { color: #81c784; }
+      .sinal-nome.copas  { color: #e57373; }
+      .sinal-nome.espadas{ color: #90caf9; }
+      .sinal-nome.ouros  { color: #ffd54f; }
+
+      .sinal-gesto {
+        font-size: 0.6rem;
+        font-family: sans-serif;
+        color: var(--creme-escuro);
+        opacity: 0.7;
+        line-height: 1.35;
+        margin-top: 0.1rem;
+      }
+
+      /* Legenda de força */
+      .forca-barra {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        margin: 0.6rem 0 0.2rem;
+        background: rgba(0,0,0,0.25);
+        border-radius: var(--radius-sm);
+        padding: 0.5rem 0.6rem;
+      }
+      .forca-label {
+        font-size: 0.6rem;
+        font-family: sans-serif;
+        color: var(--creme-escuro);
+        opacity: 0.65;
+        white-space: nowrap;
+        letter-spacing: 0.04em;
+      }
+      .forca-itens {
+        display: flex;
+        align-items: center;
+        gap: 0.2rem;
+        flex: 1;
+        justify-content: center;
+      }
+      .forca-naipe {
+        font-size: 0.72rem;
+        font-family: sans-serif;
+        font-weight: 700;
+        padding: 2px 5px;
+        border-radius: 4px;
+      }
+      .forca-seta {
+        font-size: 0.6rem;
+        color: rgba(255,255,255,0.3);
+      }
+
+      /* ===== MEDIA QUERIES ===== */
+
+      /* Telas muito pequenas: < 360px (ex: iPhone SE 1a geração, Galaxy A03) */
+      @media (max-width: 359px) {
+        .time-pontos { font-size: clamp(2.6rem, 13vw, 3.5rem); }
+        .placar-wrapper { padding: 0.5rem 0.4rem 0; }
+        .placar { gap: 0.2rem; }
+        .time-card { padding: 0.5rem 0.3rem; }
+        .time-nome { font-size: 0.62rem; max-width: 72px; }
+        .btn-mao { min-height: 50px; }
+        .btn-truco { font-size: 0.68rem; min-height: 44px; }
+        .btns-truco { gap: 0.3rem; }
+        .distribuidor-svg-wrap { width: 64px; height: 64px; }
+        .secao { padding: 0.4rem 0.4rem 0; }
+        .sep { margin: 0.35rem 0.4rem; }
+        .valor-rodada { margin: 0.3rem 0.4rem 0; }
+        .mao11-alerta { margin: 0.35rem 0.4rem 0; }
+        .truco-estado { margin: 0.35rem 0.4rem 0; }
+        .header { padding: max(0.5rem, env(safe-area-inset-top,0.5rem)) 0.5rem 0.4rem; }
+        .icon-btn { width: 32px; height: 32px; font-size: 0.8rem; }
+        .marcador-riscos { gap: 4px; }
+        .btn-neutro { font-size: 0.62rem; min-height: 40px; }
+        .secao-titulo { font-size: 0.58rem; }
+      }
+
+      /* Telas pequenas: 360–413px (maioria dos Android mid-range, iPhone SE 2/3) */
+      @media (min-width: 360px) and (max-width: 413px) {
+        .time-pontos { font-size: clamp(3rem, 13.5vw, 4.5rem); }
+        .distribuidor-svg-wrap { width: 76px; height: 76px; }
+        .btn-mao-icone { font-size: 1rem; }
+      }
+
+      /* iPhones padrão e acima: 414px+ */
+      @media (min-width: 414px) {
+        .time-pontos { font-size: clamp(4rem, 13vw, 5.5rem); }
+      }
+
+      /* Telas muito baixas (landscape mobile) */
+      @media (max-height: 580px) and (orientation: landscape) {
+        .placar-wrapper { padding: 0.35rem 0.75rem 0; }
+        .time-card { padding: 0.4rem 0.5rem; }
+        .time-pontos { font-size: clamp(2.2rem, 8vh, 3.2rem); }
+        .marcador-riscos { min-height: 14px; }
+        .risco { height: 13px; }
+        .feixe-5 { height: 15px; }
+        .distribuidor-wrapper { padding: 0.2rem 0.75rem; }
+        .distribuidor-svg-wrap { width: 58px; height: 58px; }
+        .historico-lista { max-height: min(80px, 18dvh); }
+        .secao { padding: 0.35rem 0.75rem 0; }
+        .sep { margin: 0.25rem 0.75rem; }
+        .gap { height: 0.25rem; }
+        .btn-mao { min-height: 44px; }
+        .btn-truco { min-height: 40px; padding: 0.5rem 0.25rem; }
+        .btn-neutro { min-height: 38px; }
+        .maos-status { padding: 0.3rem 0.75rem; }
+        .valor-rodada { margin: 0.2rem 0.75rem 0; }
+      }
+
+      /* ===== TABLET E DESKTOP: 600px+ ===== */
+      @media (min-width: 600px) {
+        body {
+          display: flex;
+          align-items: flex-start;
+          justify-content: center;
+          padding: 2rem 1rem;
+          min-height: 100dvh;
+          box-sizing: border-box;
+        }
+
+        #app {
+          min-height: auto;
+          max-width: 440px;
+          width: 100%;
+          border-radius: 20px;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          box-shadow:
+            0 0 0 1px rgba(212, 160, 23, 0.12),
+            0 32px 80px rgba(0, 0, 0, 0.7),
+            0 8px 24px rgba(0, 0, 0, 0.5);
+          overflow: hidden;
+          background:
+            radial-gradient(ellipse at 50% 0%, rgba(31,107,65,0.3) 0%, transparent 55%),
+            radial-gradient(ellipse at 50% 50%, #14452a 0%, #0a2318 60%, #061510 100%);
+          /* isolar do body para que padding/margin internos não extravasem */
+          padding-bottom: 1.5rem;
+        }
+
+        /* Header não mais sticky no desktop — faz parte do card */
+        .header {
+          border-radius: 20px 20px 0 0;
+          padding: 1.1rem 1.25rem 0.75rem;
+          position: relative;
+          top: auto;
+        }
+
+        .placar-wrapper { padding: 1rem 1.25rem 0; }
+        .placar { gap: 0.65rem; }
+        .time-card { padding: 1.25rem 0.75rem 1.1rem; }
+        .time-pontos { font-size: 5.5rem; }
+        .time-nome { font-size: 0.9rem; max-width: 110px; }
+
+        .distribuidor-wrapper { padding: 0.6rem 1.25rem 0.3rem; }
+        .dist-card { padding: 0.65rem 0.9rem; gap: 0.9rem; }
+        .distribuidor-svg-wrap { width: 96px; height: 96px; }
+
+        .valor-rodada { margin: 0.4rem 1.25rem 0; padding: 0.65rem 1rem; }
+
+        .mao11-alerta { margin: 0.4rem 1.25rem 0; }
+        .truco-estado { margin: 0.4rem 1.25rem 0; }
+
+        .secao { padding: 0.65rem 1.25rem 0; }
+        .sep { margin: 0.45rem 1.25rem; }
+
+        .btn-truco { font-size: 0.88rem; min-height: 52px; }
+        .btn-mao { min-height: 64px; font-size: 0.78rem; }
+        .btn-mao-icone { font-size: 1.2rem; }
+        .btn-neutro { font-size: 0.8rem; min-height: 46px; }
+        .toggle-btn { font-size: 0.8rem; min-height: 42px; }
+
+        .historico-lista { max-height: 190px; }
+        .hist-item { font-size: 0.74rem; }
+        .secao-titulo { font-size: 0.67rem; }
+
+        .marcador-riscos { gap: 9px; }
+        .feixe-5 { width: 32px; height: 22px; }
+        .risco { width: 3px; height: 21px; }
+        .risco-diagonal { width: 38px; height: 3px; top: 9px; left: -3px; }
+
+        /* Modal centraliza na viewport, não dentro do #app */
+        .overlay { padding: 1.5rem; }
+        .modal { max-width: 380px; padding: 1.5rem; }
+      }
+
+      /* Desktop grande: 900px+ — #app fica mais alto, centralizado */
+      @media (min-width: 900px) {
+        body { padding: 3rem 1rem; align-items: center; }
+        #app { max-width: 460px; }
+      }
+
+      /* Toast */
+      .toast {
+        max-width: 88vw;
+        word-break: break-word;
+        text-align: center;
+        position: fixed;
+        bottom: max(4.5rem, env(safe-area-inset-bottom, 1rem));
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        background: rgba(0, 0, 0, 0.9);
+        color: var(--creme);
+        font-size: 0.8rem;
+        font-family: sans-serif;
+        padding: 0.55rem 1.25rem;
+        border-radius: 20px;
+        border: 1px solid rgba(212, 160, 23, 0.3);
+        pointer-events: none;
+        opacity: 0;
+        transition:
+          opacity 0.2s,
+          transform 0.2s;
+        white-space: nowrap;
+        z-index: 200;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+      }
+      .toast.visivel {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <!-- HEADER -->
+      <div class="header">
+        <div class="header-left">
+          <div class="header-title"><span>♠</span> TRUCO</div>
+          <div class="header-subtitle">
+            <span id="header-modalidade">PAULISTA</span>
+            <span class="header-partidas-badge" id="header-partidas-badge">0 × 0</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button
+            class="icon-btn highlight"
+            onclick="desfazer()"
+            id="btn-desfazer-header"
+            title="Desfazer última jogada"
+            style="font-size: 1.1rem"
+          >
+            ↩
+          </button>
+          <button class="icon-btn" onclick="abrirViraModal()" title="Consultar Vira & Manilhas">🃏</button>
+          <button class="icon-btn" onclick="abrirSinaisModal()" title="Sinais do Truco">✋</button>
+          <button class="icon-btn" onclick="abrirSeries()" title="Placar de Séries">🏅</button>
+          <button class="icon-btn" onclick="toggleTema()" id="btn-tema" title="Alternar tema">🌙</button>
+          <button class="icon-btn" onclick="instalarPWA()" id="btn-instalar-pwa" title="Instalar App" style="display:none">📲</button>
+          <button class="icon-btn" onclick="abrirConfig()" title="Configurações">⚙</button>
+          <button class="icon-btn" onclick="abrirHistorico()" title="Histórico da partida">
+            📄
+          </button>
+        </div>
+      </div>
+
+      <!-- PLACAR -->
+      <div class="placar-wrapper">
+        <div class="placar">
+          <!-- TIME NÓS -->
+          <div class="time-card time-nos" id="card-nos">
+            <div class="time-header-row">
+              <div
+                class="time-nome"
+                onclick="editarNome('nos')"
+                id="nome-nos-display"
+                title="Clique para editar nome"
+              >
+                NÓS
+              </div>
+              <div class="time-partidas-count" id="partidas-nos-display" title="Partidas vencidas">
+                0 V
+              </div>
+            </div>
+            <div class="time-pontos-wrapper">
+              <div class="time-pontos" id="pontos-nos">0</div>
+            </div>
+            <div class="time-quick-adj">
+              <button
+                class="btn-mini-adj"
+                onclick="ajustarPonto('nos', -1)"
+                title="Diminuir 1 ponto"
+              >
+                -1
+              </button>
+              <button
+                class="btn-mini-adj"
+                onclick="ajustarPonto('nos', 1)"
+                title="Aumentar 1 ponto"
+              >
+                +1
+              </button>
+            </div>
+            <div class="marcador-riscos" id="riscos-nos"></div>
+          </div>
+
+          <div class="vs-area">
+            <div class="vs-texto">VS</div>
+            <div class="rodada-badge" id="badge-rodada">Rod. 1</div>
+          </div>
+
+          <!-- TIME ELES -->
+          <div class="time-card time-eles" id="card-eles">
+            <div class="time-header-row">
+              <div
+                class="time-nome"
+                onclick="editarNome('eles')"
+                id="nome-eles-display"
+                title="Clique para editar nome"
+              >
+                ELES
+              </div>
+              <div class="time-partidas-count" id="partidas-eles-display" title="Partidas vencidas">
+                0 V
+              </div>
+            </div>
+            <div class="time-pontos-wrapper">
+              <div class="time-pontos" id="pontos-eles">0</div>
+            </div>
+            <div class="time-quick-adj">
+              <button
+                class="btn-mini-adj"
+                onclick="ajustarPonto('eles', -1)"
+                title="Diminuir 1 ponto"
+              >
+                -1
+              </button>
+              <button
+                class="btn-mini-adj"
+                onclick="ajustarPonto('eles', 1)"
+                title="Aumentar 1 ponto"
+              >
+                +1
+              </button>
+            </div>
+            <div class="marcador-riscos" id="riscos-eles"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATUS MÃOS (3 VAZAS) -->
+      <div class="maos-status">
+        <div class="dots-container" id="dots-mao">
+          <div class="mao-dot-item">
+            <div class="mao-dot" id="dot-0"></div>
+            <span class="mao-dot-num">1ª</span>
+          </div>
+          <div class="mao-dot-item">
+            <div class="mao-dot" id="dot-1"></div>
+            <span class="mao-dot-num">2ª</span>
+          </div>
+          <div class="mao-dot-item">
+            <div class="mao-dot" id="dot-2"></div>
+            <span class="mao-dot-num">3ª</span>
+          </div>
+        </div>
+        <div class="mao-label" id="label-mao">Mão em andamento</div>
+      </div>
+
+      <!-- WIDGET DISTRIBUIDOR -->
+      <div class="distribuidor-wrapper">
+        <div class="dist-card">
+          <div class="distribuidor-svg-wrap">
+            <svg id="dist-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+              <circle class="dist-circulo" cx="60" cy="60" r="54" />
+              <g id="dist-posicoes"></g>
+            </svg>
+            <button
+              class="dist-gear-btn"
+              onclick="abrirConfigDistribuidor()"
+              title="Configurar jogadores"
+            >
+              ⚙
+            </button>
+          </div>
+          <div class="distribuidor-info">
+            <div class="dist-info-row">
+              <div class="dist-info-titulo">DANDO AS CARTAS (PÉ)</div>
+            </div>
+            <div class="dist-info-jogador" id="dist-nome-jogador">Jogador 1 (NÓS)</div>
+            <div class="dist-info-mao-tag" id="dist-mao-comeca">Começa jogando: J2 (ELES)</div>
+            <div
+              class="dist-sentido"
+              onclick="alternarSentidoDistribuidor()"
+              title="Clique para inverter rotação"
+            >
+              <span class="dist-seta" id="dist-seta-icon">↻</span>
+              <span id="dist-sentido-txt">Sentido Horário</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TEMPORIZADOR (oculto por padrão, ativado nas configurações) -->
+      <div class="timer-bar" id="timer-bar" style="display:none">
+        <div>
+          <div class="timer-label">TEMPORIZADOR</div>
+          <div class="timer-display" id="timer-display">30:00</div>
+        </div>
+        <div class="timer-btns">
+          <button class="timer-btn" onclick="timerToggle()" id="timer-btn-play" title="Iniciar/Pausar">▶</button>
+          <button class="timer-btn" onclick="timerReset()" title="Reiniciar">↺</button>
+        </div>
+      </div>
+
+      <!-- VALOR DA RODADA -->
+      <div class="valor-rodada" id="valor-rodada-box">
+        <div>
+          <div class="valor-label">VALOR DA DISPUTA</div>
+          <div class="valor-nome" id="valor-nome">Normal</div>
+        </div>
+        <div class="valor-num" id="valor-num">1</div>
+      </div>
+
+      <!-- ALERTA MÃO DE 11 / MÃO DE FERRO -->
+      <div id="alerta-mao11" class="mao11-alerta" style="display: none">
+        <div class="mao11-titulo" id="mao11-titulo-txt">⚠️ MÃO DE 11</div>
+        <div class="mao11-sub" id="mao11-desc">
+          A equipe pode olhar as cartas do parceiro e decidir se joga ou corre. Truco é proibido!
+        </div>
+        <div class="mao11-acoes" id="mao11-botoes-area"></div>
+      </div>
+
+      <!-- ESTADO TRUCO PENDENTE -->
+      <div id="estado-truco" class="truco-estado" style="display: none">
+        <div class="truco-estado-titulo" id="truco-titulo-txt">TRUCO! (3 PTS)</div>
+        <div class="truco-estado-sub" id="truco-sub-txt">Pedido por NÓS</div>
+      </div>
+
+      <!-- ACOES: QUEM GANHOU A MAO (VAZA) -->
+      <div class="secao">
+        <div class="secao-titulo">QUEM GANHOU A VAZA?</div>
+        <div class="btns-mao" id="btns-mao">
+          <button class="btn-mao nos" onclick="ganharMao('nos')">
+            <span class="btn-mao-icone">👑</span>
+            <span id="label-btn-nos" class="btn-mao-txt">NÓS</span>
+          </button>
+          <button class="btn-mao empate" onclick="ganharMao('empate')">
+            <span class="btn-mao-icone">⚖</span>
+            <span class="btn-mao-txt">EMPATE</span>
+          </button>
+          <button class="btn-mao eles" onclick="ganharMao('eles')">
+            <span class="btn-mao-icone">👑</span>
+            <span id="label-btn-eles" class="btn-mao-txt">ELES</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sep"></div>
+
+      <!-- ACOES: TRUCO -->
+      <div class="secao">
+        <div class="secao-titulo">CHAMADA DE TRUCO</div>
+        <div class="btns-truco" id="btns-truco-area">
+          <button class="btn-truco btn-pedir nos-cor" id="btn-pedir" onclick="pedirTruco('nos')">
+            TRUCO! (NÓS)
+          </button>
+          <button
+            class="btn-truco btn-pedir eles-cor"
+            id="btn-pedir-eles"
+            onclick="pedirTruco('eles')"
+          >
+            TRUCO! (ELES)
+          </button>
+        </div>
+
+        <!-- AREA DE RESPOSTA AO TRUCO -->
+        <div id="btns-resposta" style="display: none; margin-top: 0.4rem">
+          <div class="btns-truco">
+            <button
+              class="btn-truco btn-aceitar"
+              id="btn-aceitar-truco"
+              onclick="responderTruco('aceitar')"
+            >
+              ACEITAR ✓
+            </button>
+            <button
+              class="btn-truco btn-recusar"
+              id="btn-correr-truco"
+              onclick="responderTruco('correr')"
+            >
+              CORRER ✗
+            </button>
+          </div>
+          <div style="margin-top: 0.4rem">
+            <button
+              class="btn-truco btn-pedir"
+              id="btn-aumentar"
+              onclick="aumentarTruco()"
+              style="width: 100%"
+            >
+              AUMENTAR!
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sep"></div>
+
+      <!-- ACOES EXTRAS -->
+      <div class="secao">
+        <div class="btns-truco">
+          <button class="btn-neutro" id="btn-ponto-direto-nos" onclick="pontoDireto('nos')">
+            +1 pra NÓS
+          </button>
+          <button class="btn-neutro" id="btn-ponto-direto-eles" onclick="pontoDireto('eles')">
+            +1 pra ELES
+          </button>
+        </div>
+        <div style="display: flex; gap: 0.4rem; margin-top: 0.4rem">
+          <button class="btn-neutro" onclick="desfazer()" style="flex: 1">↩ Desfazer jogada</button>
+          <button class="btn-neutro danger" onclick="confirmarFimRodada()" style="flex: 1.2">
+            ⊘ Anular rodada
+          </button>
+        </div>
+        <div id="area-flor-mineiro" style="display: none; margin-top: 0.4rem">
+          <div class="btns-truco">
+            <button class="btn-neutro" onclick="cantarFlor('nos')">🌸 Flor NÓS (+3)</button>
+            <button class="btn-neutro" onclick="cantarFlor('eles')">🌸 Flor ELES (+3)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sep"></div>
+
+      <!-- HISTORICO INLINE -->
+      <div class="secao" id="secao-historico-inline">
+        <div class="secao-titulo">ÚLTIMAS RODADAS</div>
+        <ul class="historico-lista" id="lista-historico-inline">
+          <li
+            style="
+              font-size: 0.7rem;
+              font-family: sans-serif;
+              color: rgba(255, 255, 255, 0.3);
+              text-align: center;
+              padding: 0.5rem;
+            "
+          >
+            Nenhuma rodada jogada ainda
+          </li>
+        </ul>
+      </div>
+
+      <div class="gap"></div>
+    </div>
+
+    <!-- ===== MODAIS ===== -->
+
+    <!-- 1. Vitoria da Partida -->
+    <div class="overlay hidden" id="overlay-vitoria">
+      <div class="modal vitoria">
+        <div class="vitoria-emoji">🏆</div>
+        <div class="vitoria-nome" id="vitoria-nome">NÓS VENCEU!</div>
+        <div class="vitoria-placar" id="vitoria-placar">12 a 8</div>
+        <div class="modal-btns">
+          <button class="btn-truco btn-aceitar" onclick="novoJogo(true)" style="font-size:1rem">
+            PRÓXIMA PARTIDA ▶
+          </button>
+          <button class="btn-neutro full" onclick="compartilharResultado()" id="btn-compartilhar">
+            📤 Compartilhar resultado
+          </button>
+          <button class="btn-neutro full" onclick="novoJogo(false)">🔄 Zerar tudo</button>
+          <button class="btn-neutro full" onclick="fecharModal('overlay-vitoria')">
+            Revisar placar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Configuracoes -->
+    <div class="overlay hidden" id="overlay-config">
+      <div class="modal">
+        <div class="modal-titulo">⚙ Configurações</div>
+        <div class="modal-sub">Personalize as opções da partida</div>
+
+        <div class="input-grupo">
+          <label class="input-label">NOME DA EQUIPE 1</label>
+          <input
+            class="input-campo"
+            id="cfg-nome-nos"
+            type="text"
+            maxlength="15"
+            placeholder="NÓS"
+          />
+        </div>
+        <div class="input-grupo">
+          <label class="input-label">NOME DA EQUIPE 2</label>
+          <input
+            class="input-campo"
+            id="cfg-nome-eles"
+            type="text"
+            maxlength="15"
+            placeholder="ELES"
+          />
+        </div>
+        <div class="input-grupo">
+          <label class="input-label">MODALIDADE</label>
+          <div class="toggle-grupo">
+            <button
+              class="toggle-btn"
+              id="toggle-paulista"
+              onclick="setModalidadeConfig('paulista')"
+            >
+              Paulista
+            </button>
+            <button class="toggle-btn" id="toggle-mineiro" onclick="setModalidadeConfig('mineiro')">
+              Mineiro
+            </button>
+          </div>
+        </div>
+        <div class="input-grupo" id="cfg-flor-grupo" style="display: none">
+          <label class="input-label">FLOR (TRUCO MINEIRO)</label>
+          <div class="toggle-grupo">
+            <button class="toggle-btn" id="toggle-flor-sim" onclick="setFlorConfig(true)">
+              Com Flor
+            </button>
+            <button class="toggle-btn" id="toggle-flor-nao" onclick="setFlorConfig(false)">
+              Sem Flor
+            </button>
+          </div>
+        </div>
+        <div class="input-grupo">
+          <label class="input-label">EFEITOS SONOROS</label>
+          <div class="toggle-grupo">
+            <button class="toggle-btn" id="toggle-som-sim" onclick="setSomConfig(true)">
+              Ligado
+            </button>
+            <button class="toggle-btn" id="toggle-som-nao" onclick="setSomConfig(false)">
+              Desligado
+            </button>
+          </div>
+        </div>
+        <div class="input-grupo">
+          <label class="input-label">MANTER TELA LIGADA</label>
+          <div class="toggle-grupo">
+            <button class="toggle-btn" id="toggle-wake-sim" onclick="setWakeLockConfig(true)">Ligado</button>
+            <button class="toggle-btn" id="toggle-wake-nao" onclick="setWakeLockConfig(false)">Desligado</button>
+          </div>
+        </div>
+        <div class="input-grupo">
+          <label class="input-label">TEMPORIZADOR POR RODADA</label>
+          <div class="toggle-grupo">
+            <button class="toggle-btn" id="toggle-timer-off"  onclick="setTimerConfig(0)">Desl.</button>
+            <button class="toggle-btn" id="toggle-timer-1800" onclick="setTimerConfig(1800)">30min</button>
+            <button class="toggle-btn" id="toggle-timer-3600" onclick="setTimerConfig(3600)">1h</button>
+            <button class="toggle-btn" id="toggle-timer-5400" onclick="setTimerConfig(5400)">1h30</button>
+            <button class="toggle-btn" id="toggle-timer-7200" onclick="setTimerConfig(7200)">2h</button>
+          </div>
+        </div>
+
+        <div class="modal-btns">
+          <button class="btn-truco btn-aceitar" onclick="salvarConfig()">SALVAR ALTERAÇÕES</button>
+          <button class="btn-neutro full" onclick="fecharModal('overlay-config')">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Config Distribuidor -->
+    <div class="overlay hidden" id="overlay-dist-config">
+      <div class="modal">
+        <div class="modal-titulo">⚙ Distribuidor de Cartas</div>
+        <div class="modal-sub">Define quantidade de jogadores e quem dá as cartas</div>
+
+        <div class="input-grupo">
+          <label class="input-label">NÚMERO DE JOGADORES</label>
+          <div class="toggle-grupo">
+            <button class="toggle-btn" id="dist-btn-2" onclick="setDistJogadores(2)">
+              2 (Mano a Mano)
+            </button>
+            <button class="toggle-btn" id="dist-btn-4" onclick="setDistJogadores(4)">
+              4 (Duplas)
+            </button>
+            <button class="toggle-btn" id="dist-btn-6" onclick="setDistJogadores(6)">
+              6 (Trio)
+            </button>
+          </div>
+        </div>
+
+        <div class="input-grupo">
+          <label class="input-label">SENTIDO DE ROTAÇÃO</label>
+          <div class="toggle-grupo">
+            <button class="toggle-btn" id="dist-btn-horario" onclick="setDistSentido('horario')">
+              ↻ Horário
+            </button>
+            <button
+              class="toggle-btn"
+              id="dist-btn-antihorario"
+              onclick="setDistSentido('antihorario')"
+            >
+              ↺ Anti-horário
+            </button>
+          </div>
+        </div>
+
+        <div class="input-grupo">
+          <label class="input-label">JOGADOR ATUAL (DANDO AS CARTAS)</label>
+          <div class="toggle-grupo" id="dist-btns-inicial" style="flex-wrap: wrap"></div>
+        </div>
+
+        <div class="modal-btns">
+          <button class="btn-truco btn-aceitar" onclick="salvarConfigDist()">SALVAR</button>
+          <button class="btn-neutro full" onclick="fecharModal('overlay-dist-config')">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Consultor de Vira & Manilhas -->
+    <div class="overlay hidden" id="overlay-vira">
+      <div class="modal">
+        <div class="modal-titulo">🃏 Vira & Manilhas</div>
+        <div class="modal-sub">Toque na carta que virou na mesa</div>
+
+        <div class="cartas-grid" id="vira-cartas-grid">
+          <!-- 4, 5, 6, 7, Q, J, K, A, 2, 3 -->
+        </div>
+
+        <div class="manilha-display-box" id="manilha-box">
+          <div
+            style="
+              font-size: 0.7rem;
+              font-family: sans-serif;
+              text-align: center;
+              color: var(--creme-escuro);
+              opacity: 0.75;
+            "
+          >
+            A MANILHA DA RODADA É
+          </div>
+          <div class="manilha-nome-destaque" id="manilha-resultado-txt">Selecione uma carta</div>
+          <div class="manilha-naipes-row" id="manilha-naipes-container">
+            <div class="naipe-item paus">♣ ZAP (4)</div>
+            <div class="naipe-item copas">♥ COPETA (7)</div>
+            <div class="naipe-item espadas">♠ ESPADILHA (A)</div>
+            <div class="naipe-item ouros">♦ PICA-FUMO (7)</div>
+          </div>
+        </div>
+
+        <div
+          style="
+            margin-top: 0.6rem;
+            font-size: 0.68rem;
+            font-family: sans-serif;
+            color: var(--creme-escuro);
+            opacity: 0.7;
+            text-align: center;
+          "
+        >
+          Força dos naipes (maior p/ menor): ♣ Paus > ♥ Copas > ♠ Espadas > ♦ Ouros
+        </div>
+
+        <div style="margin-top: 1rem">
+          <button class="btn-neutro full" onclick="fecharModal('overlay-vira')">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Sinais do Truco -->
+    <div class="overlay hidden" id="overlay-sinais">
+      <div class="modal" style="max-height:92dvh;overflow-y:auto">
+        <div class="modal-titulo">✋ Sinais do Truco</div>
+        <div class="modal-sub">Gestos para comunicar a força das cartas ao parceiro</div>
+
+        <div class="sinais-grid">
+
+          <!-- ZAP — Paus (mais forte de todas) -->
+          <div class="sinal-card paus">
+            <!-- Carta SVG: 4 de Paus -->
+            <svg viewBox="0 0 54 72" width="54" height="72" xmlns="http://www.w3.org/2000/svg" style="border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,0.5);flex-shrink:0">
+              <rect width="54" height="72" rx="5" fill="#f5ead0"/>
+              <!-- valor canto sup-esq -->
+              <text x="4" y="15" font-size="13" font-weight="900" font-family="sans-serif" fill="#111">4</text>
+              <!-- naipe canto sup-esq -->
+              <text x="4" y="26" font-size="11" font-family="sans-serif" fill="#111">♣</text>
+              <!-- naipe central grande — desenhado como path para garantir render -->
+              <!-- Paus: 3 bolinhas + cabo -->
+              <circle cx="27" cy="32" r="6" fill="#111"/>
+              <circle cx="20" cy="38" r="6" fill="#111"/>
+              <circle cx="34" cy="38" r="6" fill="#111"/>
+              <rect x="24" y="40" width="6" height="8" fill="#111"/>
+              <rect x="20" y="47" width="14" height="3" rx="1.5" fill="#111"/>
+            </svg>
+            <div class="sinal-emoji">😏</div>
+            <div class="sinal-nome paus">ZAP — ♣ PAUS</div>
+            <div class="sinal-gesto">Piscar o olho<br>ou coçar o nariz</div>
+          </div>
+
+          <!-- COPETA — Copas -->
+          <div class="sinal-card copas">
+            <!-- Carta SVG: 7 de Copas -->
+            <svg viewBox="0 0 54 72" width="54" height="72" xmlns="http://www.w3.org/2000/svg" style="border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,0.5);flex-shrink:0">
+              <rect width="54" height="72" rx="5" fill="#f5ead0"/>
+              <text x="4" y="15" font-size="13" font-weight="900" font-family="sans-serif" fill="#c0392b">7</text>
+              <text x="4" y="26" font-size="11" font-family="sans-serif" fill="#c0392b">♥</text>
+              <!-- Coração central — duas semicircunferências + triângulo -->
+              <path d="M27 52 L14 38 Q14 28 22 28 Q27 28 27 34 Q27 28 32 28 Q40 28 40 38 Z" fill="#c0392b"/>
+            </svg>
+            <div class="sinal-emoji">😉</div>
+            <div class="sinal-nome copas">COPETA — ♥ COPAS</div>
+            <div class="sinal-gesto">Piscar dois olhos<br>ou morder o lábio</div>
+          </div>
+
+          <!-- ESPADILHA — Espadas -->
+          <div class="sinal-card espadas">
+            <!-- Carta SVG: Ás de Espadas -->
+            <svg viewBox="0 0 54 72" width="54" height="72" xmlns="http://www.w3.org/2000/svg" style="border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,0.5);flex-shrink:0">
+              <rect width="54" height="72" rx="5" fill="#f5ead0"/>
+              <text x="4" y="15" font-size="13" font-weight="900" font-family="sans-serif" fill="#111">A</text>
+              <text x="4" y="26" font-size="11" font-family="sans-serif" fill="#111">♠</text>
+              <!-- Espada central — triângulo invertido + haste + guarda -->
+              <path d="M27 26 L14 44 Q20 44 24 42 L23 50 L31 50 L30 42 Q34 44 40 44 Z" fill="#111"/>
+              <rect x="20" y="49" width="14" height="3" rx="1.5" fill="#111"/>
+            </svg>
+            <div class="sinal-emoji">😗</div>
+            <div class="sinal-nome espadas">ESPADILHA — ♠</div>
+            <div class="sinal-gesto">Fazer biquinho<br>ou soprar levemente</div>
+          </div>
+
+          <!-- MOLE — Ouros (mais fraca das manilhas) -->
+          <div class="sinal-card ouros">
+            <!-- Carta SVG: 7 de Ouros -->
+            <svg viewBox="0 0 54 72" width="54" height="72" xmlns="http://www.w3.org/2000/svg" style="border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,0.5);flex-shrink:0">
+              <rect width="54" height="72" rx="5" fill="#f5ead0"/>
+              <text x="4" y="15" font-size="13" font-weight="900" font-family="sans-serif" fill="#c0392b">7</text>
+              <text x="4" y="26" font-size="11" font-family="sans-serif" fill="#c0392b">♦</text>
+              <!-- Losango central -->
+              <path d="M27 26 L40 39 L27 52 L14 39 Z" fill="#c0392b"/>
+            </svg>
+            <div class="sinal-emoji">😛</div>
+            <div class="sinal-nome ouros">MOLE — ♦ OUROS</div>
+            <div class="sinal-gesto">Mostrar a língua<br>ou mexer sobrancelha</div>
+          </div>
+
+        </div>
+
+        <!-- Hierarquia de força — layout em coluna para nunca cortar -->
+        <div style="
+          margin-top:0.7rem;
+          background:rgba(0,0,0,0.28);
+          border:1px solid rgba(255,255,255,0.08);
+          border-radius:var(--radius-sm);
+          padding:0.6rem 0.75rem;
+        ">
+          <div style="font-size:0.6rem;font-family:sans-serif;letter-spacing:0.08em;color:var(--dourado-claro);opacity:0.8;margin-bottom:0.4rem;text-align:center">
+            HIERARQUIA DAS MANILHAS
+          </div>
+          <div style="display:flex;flex-direction:column;gap:0.25rem">
+            <div style="display:flex;align-items:center;gap:0.5rem">
+              <span style="font-size:0.65rem;font-family:sans-serif;color:rgba(255,255,255,0.35);width:28px;text-align:right;flex-shrink:0">1º</span>
+              <div style="flex:1;background:rgba(129,199,132,0.18);border:1px solid rgba(129,199,132,0.35);border-radius:5px;padding:0.3rem 0.5rem;display:flex;align-items:center;gap:0.4rem">
+                <span style="font-size:1rem">♣</span>
+                <span style="font-size:0.72rem;font-weight:700;font-family:sans-serif;color:#81c784">ZAP (Paus)</span>
+                <span style="margin-left:auto;font-size:0.6rem;font-family:sans-serif;color:rgba(255,255,255,0.4)">MAIS FORTE</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.5rem">
+              <span style="font-size:0.65rem;font-family:sans-serif;color:rgba(255,255,255,0.35);width:28px;text-align:right;flex-shrink:0">2º</span>
+              <div style="flex:1;background:rgba(229,115,115,0.18);border:1px solid rgba(229,115,115,0.35);border-radius:5px;padding:0.3rem 0.5rem;display:flex;align-items:center;gap:0.4rem">
+                <span style="font-size:1rem;color:#e57373">♥</span>
+                <span style="font-size:0.72rem;font-weight:700;font-family:sans-serif;color:#e57373">COPETA (Copas)</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.5rem">
+              <span style="font-size:0.65rem;font-family:sans-serif;color:rgba(255,255,255,0.35);width:28px;text-align:right;flex-shrink:0">3º</span>
+              <div style="flex:1;background:rgba(100,181,246,0.18);border:1px solid rgba(100,181,246,0.35);border-radius:5px;padding:0.3rem 0.5rem;display:flex;align-items:center;gap:0.4rem">
+                <span style="font-size:1rem">♠</span>
+                <span style="font-size:0.72rem;font-weight:700;font-family:sans-serif;color:#90caf9">ESPADILHA (Espadas)</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.5rem">
+              <span style="font-size:0.65rem;font-family:sans-serif;color:rgba(255,255,255,0.35);width:28px;text-align:right;flex-shrink:0">4º</span>
+              <div style="flex:1;background:rgba(255,213,79,0.15);border:1px solid rgba(255,213,79,0.3);border-radius:5px;padding:0.3rem 0.5rem;display:flex;align-items:center;gap:0.4rem">
+                <span style="font-size:1rem;color:#ffd54f">♦</span>
+                <span style="font-size:0.72rem;font-weight:700;font-family:sans-serif;color:#ffd54f">MOLE (Ouros)</span>
+                <span style="margin-left:auto;font-size:0.6rem;font-family:sans-serif;color:rgba(255,255,255,0.4)">MAIS FRACA</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nota sobre variações regionais -->
+        <div style="
+          margin-top:0.6rem;
+          background:rgba(212,160,23,0.08);
+          border:1px solid rgba(212,160,23,0.2);
+          border-radius:var(--radius-sm);
+          padding:0.5rem 0.65rem;
+          font-size:0.64rem;
+          font-family:sans-serif;
+          color:var(--creme-escuro);
+          line-height:1.5;
+        ">
+          ⚠️ <strong style="color:var(--dourado-claro)">Atenção:</strong>
+          Os sinais variam por região. Combinem os gestos entre si antes de jogar.
+        </div>
+
+        <div style="margin-top:0.85rem">
+          <button class="btn-neutro full" onclick="fecharModal('overlay-sinais')">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Placar de Séries -->
+    <div class="overlay hidden" id="overlay-series">
+      <div class="modal" style="max-height:90dvh;overflow-y:auto">
+        <div class="modal-titulo">🏅 Placar de Séries</div>
+        <div class="modal-sub" id="series-sub">Histórico de partidas desta sessão</div>
+
+        <div class="series-totais">
+          <div style="text-align:center">
+            <div class="series-total-num" id="series-total-nos">0</div>
+            <div class="series-total-label" id="series-label-nos">NÓS</div>
+          </div>
+          <div style="font-size:1.2rem;color:rgba(255,255,255,0.25);font-weight:700">×</div>
+          <div style="text-align:center">
+            <div class="series-total-num" id="series-total-eles">0</div>
+            <div class="series-total-label" id="series-label-eles">ELES</div>
+          </div>
+        </div>
+
+        <div class="series-grid" id="series-lista"></div>
+
+        <!-- Conta Google (stub preparado) -->
+        <div id="series-google-area" style="
+          margin-top:0.7rem;
+          background:rgba(66,133,244,0.08);
+          border:1px solid rgba(66,133,244,0.2);
+          border-radius:var(--radius-sm);
+          padding:0.55rem 0.75rem;
+          display:flex;align-items:center;gap:0.6rem;
+        ">
+          <span style="font-size:1.2rem">🔵</span>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:0.7rem;font-weight:700;font-family:sans-serif;color:#6ab0f5" id="google-status-txt">
+              Sincronização com Google
+            </div>
+            <div style="font-size:0.6rem;font-family:sans-serif;color:rgba(255,255,255,0.45)" id="google-sub-txt">
+              Em breve: salve suas partidas na conta Google
+            </div>
+          </div>
+          <button class="btn-neutro" onclick="DataSync.loginGoogle()" style="font-size:0.7rem;min-height:34px;padding:0.3rem 0.6rem;white-space:nowrap">
+            Conectar
+          </button>
+        </div>
+
+        <div style="margin-top:0.75rem;display:flex;gap:0.5rem;flex-direction:column">
+          <div style="display:flex;gap:0.5rem">
+            <button class="btn-neutro" style="flex:1" onclick="DataSync.exportarJSON()">💾 Salvar arquivo</button>
+            <button class="btn-neutro" style="flex:1" onclick="$('import-input').click()">📂 Importar</button>
+          </div>
+          <input type="file" id="import-input" accept=".json" style="display:none"
+            onchange="DataSync.importarJSON(this.files[0]);this.value=''">
+          <button class="btn-neutro full" onclick="compartilharSeries()">📤 Compartilhar</button>
+          <button class="btn-neutro full danger" onclick="confirmarZerarSeries()">🗑 Zerar séries</button>
+          <button class="btn-neutro full" onclick="fecharModal('overlay-series')">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Historico Completo -->
+    <div class="overlay hidden" id="overlay-historico">
+      <div class="modal" style="max-height: 85dvh; overflow-y: auto">
+        <div class="modal-titulo">📄 Histórico da Partida</div>
+        <div class="modal-sub" id="hist-sub">Todas as rodadas disputadas</div>
+        <ul class="historico-lista" id="lista-historico-completo" style="max-height: 55dvh"></ul>
+        <div style="margin-top: 1rem">
+          <button class="btn-neutro full" onclick="fecharModal('overlay-historico')">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Confirmar Generico -->
+    <div class="overlay hidden" id="overlay-confirmar">
+      <div class="modal">
+        <div class="modal-titulo" id="confirmar-titulo">Confirmar</div>
+        <div class="modal-sub" id="confirmar-msg">Tem certeza?</div>
+        <div class="modal-btns">
+          <button class="btn-truco btn-recusar" id="confirmar-sim">SIM</button>
+          <button class="btn-neutro full" onclick="fecharModal('overlay-confirmar')">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Resultado da Rodada -->
+    <div class="overlay hidden" id="overlay-resultado">
+      <div class="modal" id="modal-resultado">
+        <div id="res-icone" style="font-size: 2.8rem; text-align: center; margin-bottom: 0.3rem">
+          🏆
+        </div>
+        <div class="modal-titulo" id="res-titulo">NÓS venceu a rodada!</div>
+        <div style="text-align: center; margin: 0.5rem 0 0.9rem">
+          <div
+            style="
+              font-size: 0.7rem;
+              font-family: sans-serif;
+              letter-spacing: 0.08em;
+              color: var(--creme-escuro);
+              opacity: 0.7;
+              margin-bottom: 0.25rem;
+            "
+            id="res-motivo"
+          >
+            Rodada disputada
+          </div>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 0.5rem;
+              margin-bottom: 0.25rem;
+            "
+          >
+            <div
+              style="
+                font-size: 0.75rem;
+                font-family: sans-serif;
+                color: var(--creme-escuro);
+                opacity: 0.8;
+              "
+              id="res-label-pts"
+            >
+              PONTOS GANHOS
+            </div>
+          </div>
+          <div
+            id="res-pontos-grande"
+            style="
+              font-size: 4rem;
+              font-weight: 900;
+              line-height: 1;
+              color: var(--dourado);
+              text-shadow: 0 2px 16px rgba(212, 160, 23, 0.5);
+            "
+          >
+            +1
+          </div>
+          <div
+            style="
+              font-size: 0.8rem;
+              font-family: sans-serif;
+              color: var(--creme-escuro);
+              opacity: 0.8;
+              margin-top: 0.25rem;
+            "
+            id="res-contexto"
+          >
+            Rodada simples
+          </div>
+
+          <!-- Placar acumulado -->
+          <div
+            style="
+              margin-top: 0.85rem;
+              padding: 0.6rem 0.8rem;
+              background: rgba(0, 0, 0, 0.25);
+              border-radius: var(--radius-sm);
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+            "
+          >
+            <div style="text-align: center; flex: 1">
+              <div
+                style="
+                  font-size: 0.68rem;
+                  font-family: sans-serif;
+                  color: var(--dourado-claro);
+                  font-weight: 700;
+                "
+                id="res-nome-nos-label"
+              >
+                NÓS
+              </div>
+              <div
+                style="font-size: 1.6rem; font-weight: 900; color: var(--creme)"
+                id="res-placar-nos"
+              >
+                0
+              </div>
+            </div>
+            <div
+              style="font-size: 0.85rem; font-family: sans-serif; color: rgba(255, 255, 255, 0.3)"
+            >
+              ×
+            </div>
+            <div style="text-align: center; flex: 1">
+              <div
+                style="
+                  font-size: 0.68rem;
+                  font-family: sans-serif;
+                  color: #ff8a80;
+                  font-weight: 700;
+                "
+                id="res-nome-eles-label"
+              >
+                ELES
+              </div>
+              <div
+                style="font-size: 1.6rem; font-weight: 900; color: var(--creme)"
+                id="res-placar-eles"
+              >
+                0
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-btns">
+          <button
+            class="btn-truco btn-aceitar"
+            onclick="confirmarResultado()"
+            style="font-size: 0.95rem; width: 100%"
+          >
+            PRÓXIMA RODADA ▶
+          </button>
+          <button class="btn-neutro full" onclick="desfazer()" style="font-size: 0.75rem">
+            ↩ Desfazer e corrigir resultado
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast-msg"></div>
+
+    <script>
+      // ============================================================
+      // REGRAS E CONFIGURACOES DE MODALIDADE
+      // ============================================================
+      const VALORES_TRUCO = {
+        paulista: [1, 3, 6, 9, 12],
+        mineiro: [2, 4, 6, 9, 12],
+      };
+
+      const NOMES_TRUCO = {
+        1: 'Normal',
+        2: 'Normal (2 pts)',
+        3: 'Truco',
+        4: 'Truco (4 pts)',
+        6: 'Seis',
+        9: 'Nove',
+        12: 'Doze',
+      };
+
+      const ORDEM_CARTAS_TRUCO = ['4', '5', '6', '7', 'Q', 'J', 'K', 'A', '2', '3'];
+
+      const NOMES_CARTAS_COMPLETO = {
+        4: 'Quatro (4)',
+        5: 'Cinco (5)',
+        6: 'Seis (6)',
+        7: 'Sete (7)',
+        Q: 'Dama (Q)',
+        J: 'Valete (J)',
+        K: 'Rei (K)',
+        A: 'Ás (A)',
+        2: 'Dois (2)',
+        3: 'Três (3)',
+      };
+
+      // ============================================================
+      // ESTADO DO JOGO
+      // ============================================================
+      let estado = {
+        // Configurações
+        nomeNos: 'NÓS',
+        nomeEles: 'ELES',
+        modalidade: 'paulista',
+        comFlor: false,
+        somAtivo: true,
+        manterTelaLigada: true,
+        timerLimite: 0,   // segundos; 0 = desligado
+        tema: 'escuro',   // 'escuro' | 'claro'
+
+        // Placar da partida
+        pontosNos: 0,
+        pontosEles: 0,
+        partidasGanhasNos: 0,
+        partidasGanhasEles: 0,
+        rodada: 1,
+
+        // Rodada atual
+        maos: [], // array com vencedores de cada vaza: ['nos', 'eles', 'empate']
+        valorAtual: 1, // valor em disputa na rodada atual
+        trucoEstado: null, // null | { pedidoPor: 'nos'|'eles', valorProposto: number, valorAnterior: number }
+        rodadaEncerrada: false,
+
+        // Historico de rodadas
+        historico: [],
+
+        // Distribuidor de cartas (mesa)
+        dist: {
+          numJogadores: 4,
+          sentido: 'horario', // 'horario' | 'antihorario'
+          jogadorAtual: 1, // 1-indexed, posição 1 fica embaixo
+        },
+
+        // Consulta do Vira
+        cartaVira: '7',
+      };
+
+      // Histórico de partidas (séries)
+      let historicoPartidas = [];
+
+      // Temporizador
+      let timerSegundos = 0;
+      let timerLimite  = 0; // 0 = desligado
+      let timerRodando = false;
+      let timerInterval = null;
+
+      // Pilha de desfazimentos (Undo stack)
+      let historicoUndo = [];
+      const MAX_UNDO_DEPTH = 30;
+
+      // ============================================================
+      // UTILITARIOS DOM E INTERFACE
+      // ============================================================
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function toast(msg, dur = 2000) {
+        const t = $('toast-msg');
+        if (!t) return;
+        t.textContent = msg;
+        t.classList.add('visivel');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove('visivel'), dur);
+      }
+
+      function vibrar(pattern = [30]) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (e) {}
+      }
+
+      function abrirModal(id) {
+        const el = $(id);
+        if (el) el.classList.remove('hidden');
+      }
+
+      function fecharModal(id) {
+        const el = $(id);
+        if (el) el.classList.add('hidden');
+      }
+
+      function confirmar(titulo, msg, callback) {
+        $('confirmar-titulo').textContent = titulo;
+        $('confirmar-msg').textContent = msg;
+        const btnSim = $('confirmar-sim');
+        btnSim.onclick = () => {
+          fecharModal('overlay-confirmar');
+          callback();
+        };
+        abrirModal('overlay-confirmar');
+      }
+
+      // ============================================================
+      // PERSISTENCIA E UNDO (DESFAZER)
+      // ============================================================
+      function salvarSnapshot() {
+        try {
+          const clone = JSON.parse(JSON.stringify(estado));
+          historicoUndo.push(clone);
+          if (historicoUndo.length > MAX_UNDO_DEPTH) historicoUndo.shift();
+        } catch (e) {}
+      }
+
+      function desfazer() {
+        if (historicoUndo.length === 0) {
+          toast('Nada para desfazer!');
+          return;
+        }
+
+        // Se qualquer modal de resultado ou vitória estiver aberto, fecha
+        fecharModal('overlay-resultado');
+        fecharModal('overlay-vitoria');
+
+        const snapshot = historicoUndo.pop();
+        estado = snapshot;
+        salvarLocal();
+        vibrar([40]);
+        tocarSom('desfazer');
+        render();
+        renderDistribuidor();
+        toast('Última ação desfeita!');
+      }
+
+      // ============================================================
+      // DATA SYNC — Camada de persistência abstraída
+      // Fonte atual: localStorage
+      // Preparado para: exportar JSON local + Google Sign-In (futuro)
+      // ============================================================
+      const DataSync = {
+        // Chaves
+        KEY_ESTADO:  'truco_v2_estado',
+        KEY_SERIES:  'truco_v2_series',
+        KEY_USUARIO: 'truco_v2_usuario',
+
+        // Provedor ativo: 'local' | 'google' (futuro)
+        provedor: 'local',
+
+        // Usuário logado (futuro Google Sign-In)
+        usuario: null,
+
+        // ---- SALVAR ESTADO ----
+        salvarEstado(dados) {
+          try { localStorage.setItem(this.KEY_ESTADO, JSON.stringify(dados)); } catch(e) {}
+          if (this.provedor === 'google' && this.usuario) {
+            // FUTURO: await FirebaseDB.set(`usuarios/${this.usuario.uid}/estado`, dados);
+          }
+        },
+
+        // ---- CARREGAR ESTADO ----
+        carregarEstado() {
+          try {
+            const raw = localStorage.getItem(this.KEY_ESTADO);
+            return raw ? JSON.parse(raw) : null;
+          } catch(e) { return null; }
+        },
+
+        // ---- SALVAR SÉRIES ----
+        salvarSeries(partidas) {
+          try { localStorage.setItem(this.KEY_SERIES, JSON.stringify(partidas)); } catch(e) {}
+          if (this.provedor === 'google' && this.usuario) {
+            // FUTURO: await FirebaseDB.set(`usuarios/${this.usuario.uid}/series`, partidas);
+          }
+        },
+
+        // ---- CARREGAR SÉRIES ----
+        carregarSeries() {
+          try {
+            const raw = localStorage.getItem(this.KEY_SERIES);
+            return raw ? JSON.parse(raw) : [];
+          } catch(e) { return []; }
+        },
+
+        // ---- EXPORTAR JSON (salvar arquivo local no dispositivo) ----
+        exportarJSON() {
+          const payload = {
+            versao: '2.0',
+            exportadoEm: new Date().toISOString(),
+            estado,
+            series: historicoPartidas,
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url  = URL.createObjectURL(blob);
+          const a    = document.createElement('a');
+          const data = new Date().toLocaleDateString('pt-BR').replace(/\//g,'-');
+          a.href     = url;
+          a.download = `truco-partidas-${data}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          toast('📁 Arquivo salvo!', 2500);
+        },
+
+        // ---- IMPORTAR JSON ----
+        importarJSON(file) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            try {
+              const dados = JSON.parse(e.target.result);
+              if (dados.estado) {
+                estado = { ...estado, ...dados.estado };
+                if (!Array.isArray(estado.maos)) estado.maos = [];
+                if (!Array.isArray(estado.historico)) estado.historico = [];
+                if (!estado.dist) estado.dist = { numJogadores:4, sentido:'horario', jogadorAtual:1 };
+              }
+              if (dados.series) historicoPartidas = dados.series;
+              this.salvarEstado(estado);
+              this.salvarSeries(historicoPartidas);
+              renderDistribuidor();
+              render();
+              toast('✅ Dados importados com sucesso!', 2500);
+            } catch(err) {
+              toast('❌ Arquivo inválido.', 2500);
+            }
+          };
+          reader.readAsText(file);
+        },
+
+        // ---- STUB GOOGLE SIGN-IN (preparado para futura integração) ----
+        // Para ativar: incluir SDK do Google Identity Services e Firebase,
+        // descomentar as chamadas acima e implementar os métodos abaixo.
+        async loginGoogle() {
+          /*
+          // 1. Autenticar com Google Identity Services
+          const idToken = await GoogleSignIn.signIn();
+          // 2. Autenticar no Firebase com o token
+          const cred = firebase.auth.GoogleAuthProvider.credential(idToken);
+          const result = await firebase.auth().signInWithCredential(cred);
+          this.usuario = result.user;
+          this.provedor = 'google';
+          // 3. Carregar dados do Firestore
+          const snap = await FirebaseDB.get(`usuarios/${this.usuario.uid}/estado`);
+          if (snap.exists()) {
+            const remoto = snap.data();
+            estado = { ...estado, ...remoto };
+          }
+          salvarLocal();
+          render();
+          toast(`Olá, ${this.usuario.displayName}!`);
+          */
+          toast('Login Google: disponível em breve.', 3000);
+        },
+
+        async logoutGoogle() {
+          /*
+          await firebase.auth().signOut();
+          this.usuario = null;
+          this.provedor = 'local';
+          */
+          toast('Logout: disponível em breve.', 2000);
+        },
+
+        getUsuarioInfo() {
+          return this.usuario ? {
+            nome:  this.usuario.displayName,
+            email: this.usuario.email,
+            foto:  this.usuario.photoURL,
+          } : null;
+        },
+      };
+
+      // Aliases para compatibilidade com o código existente
+      function salvarLocal()        { DataSync.salvarEstado(estado); }
+      function carregarLocal() {
+        const salvo = DataSync.carregarEstado();
+        if (salvo) {
+          estado = { ...estado, ...salvo };
+          if (!Array.isArray(estado.maos))     estado.maos = [];
+          if (!Array.isArray(estado.historico)) estado.historico = [];
+          if (!estado.dist) estado.dist = { numJogadores:4, sentido:'horario', jogadorAtual:1 };
+        }
+      }
+
+      // ============================================================
+      // MARCADOR DE TENTOS / RISCOS VISUAIS
+      // Feixe de 5 riscos (4 verticais + 1 diagonal atravessando)
+      // ============================================================
+      function renderRiscos(pontos, containerId) {
+        const el = $(containerId);
+        if (!el) return;
+        el.innerHTML = '';
+
+        const grupos = Math.floor(pontos / 5);
+        const resto = pontos % 5;
+
+        for (let g = 0; g < grupos; g++) {
+          const feixe = document.createElement('div');
+          feixe.className = 'feixe-5';
+          for (let i = 0; i < 4; i++) {
+            const r = document.createElement('div');
+            r.className = 'risco';
+            feixe.appendChild(r);
+          }
+          const d = document.createElement('div');
+          d.className = 'risco-diagonal';
+          feixe.appendChild(d);
+          el.appendChild(feixe);
+        }
+
+        for (let i = 0; i < resto; i++) {
+          const r = document.createElement('div');
+          r.className = 'risco';
+          r.style.margin = '0 2px';
+          el.appendChild(r);
+        }
+      }
+
+      // ============================================================
+      // RENDERIZACAO PRINCIPAL
+      // ============================================================
+      function render() {
+        const {
+          pontosNos,
+          pontosEles,
+          nomeNos,
+          nomeEles,
+          partidasGanhasNos,
+          partidasGanhasEles,
+          maos,
+          valorAtual,
+          trucoEstado,
+          rodada,
+          modalidade,
+          comFlor,
+        } = estado;
+
+        // Nomes
+        $('nome-nos-display').textContent = nomeNos;
+        $('nome-eles-display').textContent = nomeEles;
+        $('label-btn-nos').textContent = nomeNos;
+        $('label-btn-eles').textContent = nomeEles;
+        $('btn-ponto-direto-nos').textContent = `+1 pra ${nomeNos}`;
+        $('btn-ponto-direto-eles').textContent = `+1 pra ${nomeEles}`;
+
+        // Header
+        $('header-modalidade').textContent = modalidade.toUpperCase();
+        $('header-partidas-badge').textContent = `${partidasGanhasNos} × ${partidasGanhasEles}`;
+        $('partidas-nos-display').textContent = `${partidasGanhasNos} V`;
+        $('partidas-eles-display').textContent = `${partidasGanhasEles} V`;
+
+        // Pontuação numérica
+        $('pontos-nos').textContent = pontosNos;
+        $('pontos-eles').textContent = pontosEles;
+
+        // Riscos / Tentos
+        renderRiscos(pontosNos, 'riscos-nos');
+        renderRiscos(pontosEles, 'riscos-eles');
+
+        // Liderança e Destaque de Mão de 11
+        const cardNos = $('card-nos');
+        const cardEles = $('card-eles');
+        cardNos.className =
+          'time-card time-nos' +
+          (pontosNos > pontosEles ? ' liderando' : '') +
+          (pontosNos === 11 ? ' mao11' : '');
+        cardEles.className =
+          'time-card time-eles' +
+          (pontosEles > pontosNos ? ' liderando' : '') +
+          (pontosEles === 11 ? ' mao11' : '');
+
+        // Indicador de Rodada
+        $('badge-rodada').textContent = 'Rod. ' + rodada;
+
+        // Dots das 3 Mãos (Vazas)
+        for (let i = 0; i < 3; i++) {
+          const dot = $('dot-' + i);
+          if (dot) {
+            dot.className = 'mao-dot' + (maos[i] ? ' ' + maos[i] : '');
+          }
+        }
+
+        const ganhasNos = maos.filter((m) => m === 'nos').length;
+        const ganhasEles = maos.filter((m) => m === 'eles').length;
+        if (maos.length === 0) {
+          $('label-mao').textContent = 'Mão em andamento (1ª vaza)';
+        } else if (maos.length === 1) {
+          $('label-mao').textContent =
+            `1ª vaza: ${maos[0] === 'empate' ? 'Empate' : maos[0] === 'nos' ? nomeNos : nomeEles}`;
+        } else {
+          $('label-mao').textContent = `${nomeNos}: ${ganhasNos} | ${nomeEles}: ${ganhasEles}`;
+        }
+
+        // Valor da Rodada Atual
+        $('valor-num').textContent = valorAtual;
+        $('valor-nome').textContent = NOMES_TRUCO[valorAtual] || valorAtual + ' pontos';
+
+        // Flor (somente em Truco Mineiro)
+        $('area-flor-mineiro').style.display =
+          modalidade === 'mineiro' && comFlor ? 'block' : 'none';
+
+        // Verificação de Mão de 11 e Mão de Ferro
+        const isMaoDeFerro = pontosNos === 11 && pontosEles === 11;
+        const isMao11Nos = pontosNos === 11 && pontosEles < 11;
+        const isMao11Eles = pontosEles === 11 && pontosNos < 11;
+        const isMao11Ativa = isMaoDeFerro || isMao11Nos || isMao11Eles;
+
+        renderAreaMao11(isMaoDeFerro, isMao11Nos, isMao11Eles);
+
+        // Truco e Botões de Truco
+        renderControlesTruco(isMao11Ativa);
+
+        // Histórico resumido inline
+        renderHistoricoInline();
+
+        // Salva no LocalStorage
+        salvarLocal();
+      }
+
+      function renderAreaMao11(isMaoDeFerro, isMao11Nos, isMao11Eles) {
+        const al11 = $('alerta-mao11');
+        const btsArea = $('mao11-botoes-area');
+        const { nomeNos, nomeEles, maos } = estado;
+
+        if (isMaoDeFerro) {
+          al11.style.display = 'block';
+          al11.className = 'mao11-alerta mao-ferro';
+          $('mao11-titulo-txt').textContent = '⚡ MÃO DE FERRO (11 × 11)';
+          $('mao11-desc').textContent =
+            'Jogo no escuro! Ninguém olha as cartas até jogar na mesa. Proibido trucar ou correr. Quem vencer leva a partida!';
+          btsArea.innerHTML = '';
+        } else if (isMao11Nos) {
+          al11.style.display = 'block';
+          al11.className = 'mao11-alerta';
+          $('mao11-titulo-txt').textContent = `⚠️ MÃO DE 11 — ${nomeNos}`;
+          $('mao11-desc').textContent =
+            `Os parceiros de ${nomeNos} podem olhar as cartas um do outro e decidir se jogam ou correm. Truco é proibido!`;
+          if (maos.length === 0) {
+            btsArea.innerHTML = `
+        <button class="btn-truco btn-recusar" onclick="correrMao11('nos')" style="font-size:0.75rem;padding:0.5rem 0.8rem">
+          CORRER (+1 p/ ${nomeEles})
+        </button>
+      `;
+          } else {
+            btsArea.innerHTML = '';
+          }
+        } else if (isMao11Eles) {
+          al11.style.display = 'block';
+          al11.className = 'mao11-alerta';
+          $('mao11-titulo-txt').textContent = `⚠️ MÃO DE 11 — ${nomeEles}`;
+          $('mao11-desc').textContent =
+            `Os parceiros de ${nomeEles} podem olhar as cartas um do outro e decidir se jogam ou correm. Truco é proibido!`;
+          if (maos.length === 0) {
+            btsArea.innerHTML = `
+        <button class="btn-truco btn-recusar" onclick="correrMao11('eles')" style="font-size:0.75rem;padding:0.5rem 0.8rem">
+          CORRER (+1 p/ ${nomeNos})
+        </button>
+      `;
+          } else {
+            btsArea.innerHTML = '';
+          }
+        } else {
+          al11.style.display = 'none';
+          btsArea.innerHTML = '';
+        }
+      }
+
+      function renderControlesTruco(isMao11Ativa) {
+        const { trucoEstado, valorAtual, modalidade, nomeNos, nomeEles, rodadaEncerrada } = estado;
+        const valores = VALORES_TRUCO[modalidade];
+
+        const etBox = $('estado-truco');
+        const btnPedir = $('btn-pedir');
+        const btnPedirEles = $('btn-pedir-eles');
+        const btnsResp = $('btns-resposta');
+        const btnAumentar = $('btn-aumentar');
+        const btnsTrucoArea = $('btns-truco-area');
+
+        if (isMao11Ativa) {
+          // Mão de Ferro (11x11): truco proibido para TODOS
+          // Mão de 11 simples: truco proibido APENAS para quem tem 11 pts
+          // Quem tem menos pontos PODE pedir truco normalmente
+          const { pontosNos, pontosEles } = estado;
+          const isMaoDeFerro = pontosNos === 11 && pontosEles === 11;
+
+          if (isMaoDeFerro) {
+            // Proibido para os dois
+            btnsTrucoArea.style.display = 'grid';
+            btnsResp.style.display = 'none';
+            etBox.style.display = 'none';
+            btnPedir.disabled = true;
+            btnPedirEles.disabled = true;
+            btnPedir.textContent = 'TRUCO PROIBIDO';
+            btnPedirEles.textContent = 'TRUCO PROIBIDO';
+            return;
+          }
+
+          // Mão de 11 simples: bloqueia apenas o lado com 11
+          // O outro lado PODE pedir truco normalmente — não retorna aqui,
+          // cai no bloco normal abaixo com disabled seletivo
+          const nos11 = pontosNos === 11;
+          const eles11 = pontosEles === 11;
+
+          if (!trucoEstado) {
+            btnsTrucoArea.style.display = 'grid';
+            btnsResp.style.display = 'none';
+            etBox.style.display = 'none';
+
+            const idxAtual = valores.indexOf(valorAtual);
+            const proxValor = idxAtual < valores.length - 1 ? valores[idxAtual + 1] : null;
+
+            if (proxValor) {
+              const nomeProx = idxAtual === 0 ? 'TRUCO!' : NOMES_TRUCO[proxValor] + '!';
+              btnPedir.textContent = nos11 ? 'TRUCO PROIBIDO' : `${nomeProx} (${nomeNos})`;
+              btnPedirEles.textContent = eles11 ? 'TRUCO PROIBIDO' : `${nomeProx} (${nomeEles})`;
+              btnPedir.disabled = nos11 || rodadaEncerrada;
+              btnPedirEles.disabled = eles11 || rodadaEncerrada;
+            } else {
+              btnPedir.textContent = nos11 ? 'TRUCO PROIBIDO' : 'VALOR MÁXIMO (12)';
+              btnPedirEles.textContent = eles11 ? 'TRUCO PROIBIDO' : 'VALOR MÁXIMO (12)';
+              btnPedir.disabled = true;
+              btnPedirEles.disabled = true;
+            }
+            return;
+          }
+          // Se já há trucoEstado em mão de 11, deixa cair no bloco normal de resposta
+        }
+
+        if (trucoEstado) {
+          // Truco chamado aguardando resposta
+          btnsTrucoArea.style.display = 'none';
+          btnsResp.style.display = 'block';
+          etBox.style.display = 'block';
+
+          const proposto = trucoEstado.valorProposto;
+          const quemPediu = trucoEstado.pedidoPor === 'nos' ? nomeNos : nomeEles;
+          const quemResponde = trucoEstado.pedidoPor === 'nos' ? nomeEles : nomeNos;
+
+          $('truco-titulo-txt').textContent =
+            `${NOMES_TRUCO[proposto] || proposto}! (${proposto} PTS)`;
+          $('truco-sub-txt').textContent =
+            `Pedido por ${quemPediu}. Vez de ${quemResponde} responder:`;
+
+          $('btn-aceitar-truco').textContent = `ACEITAR (${proposto} pts) ✓`;
+          $('btn-correr-truco').textContent =
+            `CORRER (+${trucoEstado.valorAnterior} p/ ${quemPediu}) ✗`;
+
+          // Próximo aumento
+          const idxProp = valores.indexOf(proposto);
+          const proxValor = idxProp < valores.length - 1 ? valores[idxProp + 1] : null;
+
+          if (proxValor && proxValor <= 12) {
+            btnAumentar.style.display = 'block';
+            btnAumentar.textContent = `AUMENTAR P/ ${NOMES_TRUCO[proxValor].toUpperCase()}! (${proxValor} pts)`;
+          } else {
+            btnAumentar.style.display = 'none';
+          }
+        } else {
+          // Normal: botões de pedir truco disponíveis
+          btnsTrucoArea.style.display = 'grid';
+          btnsResp.style.display = 'none';
+          etBox.style.display = 'none';
+
+          const idxAtual = valores.indexOf(valorAtual);
+          const proxValor = idxAtual < valores.length - 1 ? valores[idxAtual + 1] : null;
+
+          if (proxValor) {
+            const nomeProx = idxAtual === 0 ? 'TRUCO!' : NOMES_TRUCO[proxValor] + '!';
+            btnPedir.textContent = `${nomeProx} (${nomeNos})`;
+            btnPedirEles.textContent = `${nomeProx} (${nomeEles})`;
+            btnPedir.disabled = rodadaEncerrada;
+            btnPedirEles.disabled = rodadaEncerrada;
+          } else {
+            btnPedir.textContent = 'VALOR MÁXIMO (12)';
+            btnPedirEles.textContent = 'VALOR MÁXIMO (12)';
+            btnPedir.disabled = true;
+            btnPedirEles.disabled = true;
+          }
+        }
+      }
+
+      // ============================================================
+      // ACOES DE MAO (VAZAS)
+      // ============================================================
+      function ganharMao(quem) {
+        if (estado.trucoEstado) {
+          toast('Responda ao Truco antes de marcar a vaza!');
+          vibrar([60]);
+          return;
+        }
+        if (estado.maos.length >= 3) {
+          toast('Esta rodada já atingiu as 3 vazas!');
+          return;
+        }
+
+        salvarSnapshot();
+        vibrar([25]);
+        tocarSom('mao');
+        estado.maos.push(quem);
+
+        const { maos } = estado;
+        const ganhasNos = maos.filter((m) => m === 'nos').length;
+        const ganhasEles = maos.filter((m) => m === 'eles').length;
+
+        let vencedor = null;
+
+        // Regras Oficiais de Desempate do Truco Paulista:
+        // 1. Ganha quem fizer 2 vazas
+        if (ganhasNos >= 2) {
+          vencedor = 'nos';
+        } else if (ganhasEles >= 2) {
+          vencedor = 'eles';
+        } else if (maos.length === 2) {
+          // 2. Se a 1ª vaza foi ganha por alguém e a 2ª empatou, quem ganhou a 1ª vence imediatamente!
+          if (maos[1] === 'empate' && maos[0] !== 'empate') {
+            vencedor = maos[0];
+          }
+          // 3. Se a 1ª vaza empatou e a 2ª tem vencedor, esse vencedor leva imediatamente!
+          else if (maos[0] === 'empate' && maos[1] !== 'empate') {
+            vencedor = maos[1];
+          }
+          // Se ambas empataram, joga a 3ª vaza
+        } else if (maos.length === 3) {
+          // 4. Decisão na 3ª vaza:
+          if (maos[0] === 'empate' && maos[1] === 'empate') {
+            // 1ª e 2ª empataram: quem fez a 3ª leva! Se a 3ª também empatou, empate absoluto (0 pts)
+            vencedor = maos[2];
+          } else if (maos[2] === 'empate') {
+            // 1ª foi de um, 2ª do outro, e 3ª empatou: QUEM GANHOU A 1ª VENCE A QUEDA!
+            vencedor = maos[0];
+          } else {
+            // Se a 3ª teve vencedor:
+            vencedor = maos[2];
+          }
+        }
+
+        if (vencedor) {
+          encerrarRodada(vencedor);
+        } else {
+          render();
+        }
+      }
+
+      function encerrarRodada(vencedor) {
+        const { valorAtual, rodada, nomeNos, nomeEles } = estado;
+        let pontosGanhos = valorAtual;
+        let descricao = '';
+
+        if (vencedor === 'empate') {
+          pontosGanhos = 0;
+          descricao = 'Empate total (três cangas) — Sem pontos';
+        } else {
+          const nomeVencedor = vencedor === 'nos' ? nomeNos : nomeEles;
+          const nomeDisputa = NOMES_TRUCO[valorAtual] || valorAtual + ' pts';
+          descricao = `${nomeVencedor} venceu (${nomeDisputa})`;
+        }
+
+        if (vencedor === 'nos') estado.pontosNos += pontosGanhos;
+        else if (vencedor === 'eles') estado.pontosEles += pontosGanhos;
+
+        // Animacao Pop nos pontos
+        const elPop =
+          vencedor === 'nos' ? $('pontos-nos') : vencedor === 'eles' ? $('pontos-eles') : null;
+        if (elPop) {
+          elPop.classList.remove('pop');
+          void elPop.offsetWidth;
+          elPop.classList.add('pop');
+        }
+
+        // Registra no Historico
+        estado.historico.push({
+          rodada,
+          descricao,
+          pontosNos: estado.pontosNos,
+          pontosEles: estado.pontosEles,
+          ganhou: vencedor,
+          pontos: pontosGanhos,
+        });
+
+        estado.rodadaEncerrada = true;
+        vibrar([30, 40, 70]);
+        tocarSom('ponto');
+
+        render();
+
+        // Verifica vitoria da partida (12 pontos)
+        if (estado.pontosNos >= 12 || estado.pontosEles >= 12) {
+          const timeCampeao = estado.pontosNos >= 12 ? 'nos' : 'eles';
+          if (timeCampeao === 'nos') estado.partidasGanhasNos++;
+          else estado.partidasGanhasEles++;
+          salvarLocal();
+          setTimeout(() => {
+            tocarSom('vitoria');
+            mostrarVitoria(timeCampeao);
+          }, 400);
+          return;
+        }
+
+        // Exibe modal explicativo do resultado antes da próxima rodada
+        mostrarResultadoRodada(vencedor, pontosGanhos, descricao);
+      }
+
+      function mostrarResultadoRodada(vencedor, pontos, descricao) {
+        const { nomeNos, nomeEles, pontosNos, pontosEles, valorAtual } = estado;
+
+        if (vencedor === 'nos') {
+          $('res-icone').textContent = '🏆';
+          $('res-titulo').textContent = `${nomeNos} venceu a rodada!`;
+          $('res-titulo').style.color = 'var(--dourado-claro)';
+        } else if (vencedor === 'eles') {
+          $('res-icone').textContent = '🔥';
+          $('res-titulo').textContent = `${nomeEles} venceu a rodada!`;
+          $('res-titulo').style.color = '#ff8a80';
+        } else {
+          $('res-icone').textContent = '⚖';
+          $('res-titulo').textContent = 'Empate absoluto!';
+          $('res-titulo').style.color = 'var(--creme)';
+        }
+
+        if (pontos > 0) {
+          $('res-pontos-grande').textContent = '+' + pontos;
+          $('res-label-pts').textContent = 'PONTOS ADICIONADOS';
+          const cor =
+            pontos >= 9
+              ? '#ff8a80'
+              : pontos >= 6
+                ? '#ffb347'
+                : pontos >= 3
+                  ? 'var(--dourado-claro)'
+                  : 'var(--creme)';
+          $('res-pontos-grande').style.color = cor;
+          $('res-pontos-grande').style.textShadow = '0 2px 18px ' + cor + '77';
+        } else {
+          $('res-pontos-grande').textContent = '0';
+          $('res-label-pts').textContent = 'NENHUM PONTO';
+          $('res-pontos-grande').style.color = 'rgba(255,255,255,0.4)';
+          $('res-pontos-grande').style.textShadow = 'none';
+        }
+
+        const nomeValor = NOMES_TRUCO[valorAtual] || '';
+        $('res-contexto').textContent =
+          valorAtual > 1 ? `Disputa de ${nomeValor} (${valorAtual} pts)` : 'Rodada simples (1 pt)';
+        $('res-motivo').textContent = descricao;
+
+        $('res-nome-nos-label').textContent = nomeNos;
+        $('res-nome-eles-label').textContent = nomeEles;
+        $('res-placar-nos').textContent = pontosNos;
+        $('res-placar-eles').textContent = pontosEles;
+
+        $('res-placar-nos').style.color =
+          vencedor === 'nos' ? 'var(--dourado-claro)' : 'var(--creme)';
+        $('res-placar-eles').style.color = vencedor === 'eles' ? '#ff8a80' : 'var(--creme)';
+
+        abrirModal('overlay-resultado');
+      }
+
+      function confirmarResultado() {
+        fecharModal('overlay-resultado');
+        avancarDistribuidor();
+        estado.rodada++;
+        estado.maos = [];
+        estado.valorAtual = estado.modalidade === 'mineiro' ? 2 : 1;
+        estado.trucoEstado = null;
+        estado.rodadaEncerrada = false;
+        timerNovaRodada();
+        renderDistribuidor();
+        render();
+      }
+
+      // ============================================================
+      // LOGICA DE TRUCO (PEDIR, ACEITAR, CORRER, AUMENTAR)
+      // ============================================================
+      function pedirTruco(quem) {
+        const valores = VALORES_TRUCO[estado.modalidade];
+        const idxAtual = valores.indexOf(estado.valorAtual);
+        const proxValor = idxAtual < valores.length - 1 ? valores[idxAtual + 1] : null;
+
+        if (!proxValor) {
+          toast('Valor máximo já atingido (12)!');
+          return;
+        }
+
+        salvarSnapshot();
+        estado.trucoEstado = {
+          pedidoPor: quem,
+          valorProposto: proxValor,
+          valorAnterior: estado.valorAtual,
+        };
+
+        vibrar([50, 30, 50]);
+        tocarSom('truco');
+        const nomeQuem = quem === 'nos' ? estado.nomeNos : estado.nomeEles;
+        toast(`${nomeQuem} pediu ${NOMES_TRUCO[proxValor].toUpperCase()}!`, 2200);
+        render();
+      }
+
+      function responderTruco(resposta) {
+        const { trucoEstado, nomeNos, nomeEles } = estado;
+        if (!trucoEstado) return;
+
+        salvarSnapshot();
+
+        if (resposta === 'aceitar') {
+          estado.valorAtual = trucoEstado.valorProposto;
+          estado.trucoEstado = null;
+          vibrar([30]);
+          tocarSom('aceitar');
+          toast(`Aceito! Agora vale ${estado.valorAtual} pontos!`, 2000);
+          render();
+        } else if (resposta === 'correr') {
+          const vencedor = trucoEstado.pedidoPor;
+          const ptsCorrida = trucoEstado.valorAnterior;
+          estado.trucoEstado = null;
+          vibrar([60]);
+          tocarSom('correr');
+          const nomeVencedor = vencedor === 'nos' ? nomeNos : nomeEles;
+          const nomeCorredor = vencedor === 'nos' ? nomeEles : nomeNos;
+          toast(`${nomeCorredor} correu! ${nomeVencedor} ganha ${ptsCorrida} ponto(s)!`, 2500);
+
+          encerrarRodadaDireta(
+            vencedor,
+            ptsCorrida,
+            `${nomeCorredor} correu do ${NOMES_TRUCO[ptsCorrida] || 'Truco'}`
+          );
+        }
+      }
+
+      function aumentarTruco() {
+        const { trucoEstado } = estado;
+        if (!trucoEstado) return;
+
+        const valores = VALORES_TRUCO[estado.modalidade];
+        const idxProposto = valores.indexOf(trucoEstado.valorProposto);
+        const proxValor = idxProposto < valores.length - 1 ? valores[idxProposto + 1] : null;
+
+        if (!proxValor) {
+          toast('Valor máximo já atingido (12)!');
+          return;
+        }
+
+        salvarSnapshot();
+
+        // Ao aumentar, o valor proposto anterior passa a ser a base aceita caso o adversário corra
+        const baseAceita = trucoEstado.valorProposto;
+        const quemContra = trucoEstado.pedidoPor === 'nos' ? 'eles' : 'nos';
+
+        estado.trucoEstado = {
+          pedidoPor: quemContra,
+          valorProposto: proxValor,
+          valorAnterior: baseAceita,
+        };
+
+        vibrar([40, 20, 60]);
+        tocarSom('truco');
+        toast(`${NOMES_TRUCO[proxValor].toUpperCase()}! (${proxValor} pts)`, 2200);
+        render();
+      }
+
+      function encerrarRodadaDireta(vencedor, pontos, motivo) {
+        if (vencedor === 'nos') estado.pontosNos += pontos;
+        else estado.pontosEles += pontos;
+
+        const nomeVencedor = vencedor === 'nos' ? estado.nomeNos : estado.nomeEles;
+
+        estado.historico.push({
+          rodada: estado.rodada,
+          descricao: `${motivo} — ${nomeVencedor} +${pontos}`,
+          pontosNos: estado.pontosNos,
+          pontosEles: estado.pontosEles,
+          ganhou: vencedor,
+          pontos,
+        });
+
+        const elPop = vencedor === 'nos' ? $('pontos-nos') : $('pontos-eles');
+        if (elPop) {
+          elPop.classList.remove('pop');
+          void elPop.offsetWidth;
+          elPop.classList.add('pop');
+        }
+
+        estado.rodadaEncerrada = true;
+        render();
+
+        if (estado.pontosNos >= 12 || estado.pontosEles >= 12) {
+          const timeCampeao = estado.pontosNos >= 12 ? 'nos' : 'eles';
+          if (timeCampeao === 'nos') estado.partidasGanhasNos++;
+          else estado.partidasGanhasEles++;
+          salvarLocal();
+          setTimeout(() => {
+            tocarSom('vitoria');
+            mostrarVitoria(timeCampeao);
+          }, 400);
+          return;
+        }
+
+        mostrarResultadoRodada(vencedor, pontos, motivo);
+      }
+
+      // ============================================================
+      // CORRER DA MÃO DE 11
+      // ============================================================
+      function correrMao11(quemCorreu) {
+        const vencedor = quemCorreu === 'nos' ? 'eles' : 'nos';
+        const nomeCorredor = quemCorreu === 'nos' ? estado.nomeNos : estado.nomeEles;
+        const nomeVencedor = vencedor === 'nos' ? estado.nomeNos : estado.nomeEles;
+
+        salvarSnapshot();
+        vibrar([60]);
+        tocarSom('correr');
+        toast(`${nomeCorredor} correu da Mão de 11. +1 ponto para ${nomeVencedor}!`, 2500);
+
+        encerrarRodadaDireta(vencedor, 1, `${nomeCorredor} correu da Mão de 11`);
+      }
+
+      // ============================================================
+      // PONTOS DIRETOS E AJUSTES RAPIDOS (+1 / -1)
+      // ============================================================
+      function ajustarPonto(quem, delta) {
+        salvarSnapshot();
+        vibrar([20]);
+
+        if (quem === 'nos') {
+          estado.pontosNos = Math.max(0, estado.pontosNos + delta);
+        } else {
+          estado.pontosEles = Math.max(0, estado.pontosEles + delta);
+        }
+
+        const elPop = quem === 'nos' ? $('pontos-nos') : $('pontos-eles');
+        if (elPop) {
+          elPop.classList.remove('pop');
+          void elPop.offsetWidth;
+          elPop.classList.add('pop');
+        }
+
+        tocarSom(delta > 0 ? 'ponto' : 'desfazer');
+
+        if (estado.pontosNos >= 12 || estado.pontosEles >= 12) {
+          const campeao = estado.pontosNos >= 12 ? 'nos' : 'eles';
+          if (campeao === 'nos') estado.partidasGanhasNos++;
+          else estado.partidasGanhasEles++;
+          salvarLocal();
+          render();
+          setTimeout(() => { tocarSom('vitoria'); mostrarVitoria(campeao); }, 300);
+          return;
+        }
+
+        render();
+        // Nota: ajustarPonto NÃO insere no historico de rodadas
+        // pois é um ajuste rápido manual (+1/-1), não uma ação de jogo
+      }
+
+      function pontoDireto(quem) {
+        // Registra snapshot e incrementa ponto manualmente
+        // (não usa ajustarPonto para evitar conflito de histórico com vitória)
+        salvarSnapshot();
+        vibrar([20]);
+
+        if (quem === 'nos') estado.pontosNos = Math.max(0, estado.pontosNos + 1);
+        else estado.pontosEles = Math.max(0, estado.pontosEles + 1);
+
+        const nome = quem === 'nos' ? estado.nomeNos : estado.nomeEles;
+
+        // Registra no histórico com pontos já atualizados
+        estado.historico.push({
+          rodada: estado.rodada,
+          descricao: `+1 ponto avulso para ${nome}`,
+          pontosNos: estado.pontosNos,
+          pontosEles: estado.pontosEles,
+          ganhou: quem,
+          pontos: 1,
+        });
+
+        const elPop = quem === 'nos' ? $('pontos-nos') : $('pontos-eles');
+        if (elPop) {
+          elPop.classList.remove('pop');
+          void elPop.offsetWidth;
+          elPop.classList.add('pop');
+        }
+
+        tocarSom('ponto');
+
+        // Verifica vitória
+        if (estado.pontosNos >= 12 || estado.pontosEles >= 12) {
+          const campeao = estado.pontosNos >= 12 ? 'nos' : 'eles';
+          if (campeao === 'nos') estado.partidasGanhasNos++;
+          else estado.partidasGanhasEles++;
+          salvarLocal();
+          render();
+          setTimeout(() => { tocarSom('vitoria'); mostrarVitoria(campeao); }, 300);
+          return;
+        }
+
+        render();
+      }
+
+      // Flor (Truco Mineiro)
+      function cantarFlor(quem) {
+        salvarSnapshot();
+        const nome = quem === 'nos' ? estado.nomeNos : estado.nomeEles;
+        toast(`🌸 Flor cantada por ${nome}! (+3 pontos)`, 2500);
+        tocarSom('truco');
+        ajustarPonto(quem, 3);
+        estado.historico.push({
+          rodada: estado.rodada,
+          descricao: `Flor cantada por ${nome} (+3)`,
+          pontosNos: estado.pontosNos,
+          pontosEles: estado.pontosEles,
+          ganhou: quem,
+          pontos: 3,
+        });
+        renderHistoricoInline();
+      }
+
+      // ============================================================
+      // ENCERRAR / ANULAR RODADA
+      // ============================================================
+      function confirmarFimRodada() {
+        confirmar(
+          'Anular rodada',
+          'Nenhum ponto será creditado e o maço passará para o próximo distribuidor.',
+          () => {
+            salvarSnapshot();
+            estado.historico.push({
+              rodada: estado.rodada,
+              descricao: 'Rodada anulada sem vencedor',
+              pontosNos: estado.pontosNos,
+              pontosEles: estado.pontosEles,
+              ganhou: null,
+              pontos: 0,
+            });
+            avancarDistribuidor();
+            estado.rodada++;
+            estado.maos = [];
+            estado.valorAtual = estado.modalidade === 'mineiro' ? 2 : 1;
+            estado.trucoEstado = null;
+            estado.rodadaEncerrada = false;
+            timerNovaRodada();
+            renderDistribuidor();
+            render();
+            toast('Rodada anulada!');
+          }
+        );
+      }
+
+      // ============================================================
+      // VITORIA DA PARTIDA
+      // ============================================================
+      function mostrarVitoria(timeCampeao) {
+        const { pontosNos, pontosEles, nomeNos, nomeEles } = estado;
+        const vencedorNome = timeCampeao === 'nos' ? nomeNos : nomeEles;
+        const ptsVencedor = Math.min(12, timeCampeao === 'nos' ? pontosNos : pontosEles);
+        const ptsPerdedor = timeCampeao === 'nos' ? pontosEles : pontosNos;
+
+        $('vitoria-nome').textContent = `${vencedorNome} VENCEU!`;
+        $('vitoria-placar').textContent = `Placar final: ${ptsVencedor} a ${ptsPerdedor}`;
+        registrarPartida(timeCampeao);
+        abrirModal('overlay-vitoria');
+        vibrar([100, 60, 100, 60, 250]);
+      }
+
+      function novoJogo(manterPartidas = true) {
+        fecharModal('overlay-vitoria');
+        salvarSnapshot();
+
+        estado.pontosNos = 0;
+        estado.pontosEles = 0;
+        estado.rodada = 1;
+        estado.maos = [];
+        estado.valorAtual = estado.modalidade === 'mineiro' ? 2 : 1;
+        estado.trucoEstado = null;
+        estado.rodadaEncerrada = false;
+        estado.historico = [];
+
+        if (!manterPartidas) {
+          estado.partidasGanhasNos = 0;
+          estado.partidasGanhasEles = 0;
+        }
+
+        avancarDistribuidor();
+        timerNovaRodada();
+        renderDistribuidor();
+        render();
+        toast(manterPartidas ? 'Nova partida iniciada!' : 'Jogo totalmente zerado!');
+      }
+
+      // ============================================================
+      // HISTORICO
+      // ============================================================
+      function renderHistoricoInline() {
+        const lista = $('lista-historico-inline');
+        const hist = estado.historico.slice(-5).reverse();
+
+        if (hist.length === 0) {
+          lista.innerHTML =
+            '<li style="font-size:0.7rem;font-family:sans-serif;color:rgba(255,255,255,0.35);text-align:center;padding:0.5rem">Nenhuma rodada disputada ainda</li>';
+          return;
+        }
+
+        lista.innerHTML = hist
+          .map(
+            (h) => `
+    <li class="hist-item">
+      <span class="hist-rodada">R${h.rodada}</span>
+      <span class="hist-desc">${h.descricao}</span>
+      <span class="hist-pts ${h.ganhou}">${h.pontos > 0 ? '+' + h.pontos : '—'}</span>
+    </li>
+  `
+          )
+          .join('');
+      }
+
+      function abrirHistorico() {
+        const hist = estado.historico.slice().reverse();
+        const lista = $('lista-historico-completo');
+        $('hist-sub').textContent = `${estado.historico.length} rodada(s) registrada(s)`;
+
+        if (hist.length === 0) {
+          lista.innerHTML =
+            '<li style="font-size:0.75rem;font-family:sans-serif;color:rgba(255,255,255,0.4);text-align:center;padding:1rem">Nenhuma rodada registrada ainda</li>';
+        } else {
+          lista.innerHTML = hist
+            .map(
+              (h) => `
+      <li class="hist-item">
+        <span class="hist-rodada">R${h.rodada}</span>
+        <span class="hist-desc">${h.descricao}</span>
+        <span class="hist-pts ${h.ganhou}">${h.pontos > 0 ? '+' + h.pontos : '—'}</span>
+      </li>
+    `
+            )
+            .join('');
+        }
+
+        abrirModal('overlay-historico');
+      }
+
+      // ============================================================
+      // CONFIGURACOES
+      // ============================================================
+      let _cfgTemp = {};
+
+      function abrirConfig() {
+        _cfgTemp = {
+          nomeNos: estado.nomeNos,
+          nomeEles: estado.nomeEles,
+          modalidade: estado.modalidade,
+          comFlor: estado.comFlor,
+          somAtivo: estado.somAtivo,
+          manterTelaLigada: estado.manterTelaLigada,
+          timerLimite: estado.timerLimite || 0,
+        };
+
+        $('cfg-nome-nos').value = _cfgTemp.nomeNos;
+        $('cfg-nome-eles').value = _cfgTemp.nomeEles;
+        renderConfigUI();
+        abrirModal('overlay-config');
+      }
+
+      function renderConfigUI() {
+        const mod = _cfgTemp.modalidade;
+        $('toggle-paulista').className = 'toggle-btn' + (mod === 'paulista' ? ' ativo' : '');
+        $('toggle-mineiro').className = 'toggle-btn' + (mod === 'mineiro' ? ' ativo' : '');
+        $('cfg-flor-grupo').style.display = mod === 'mineiro' ? 'block' : 'none';
+
+        const flor = _cfgTemp.comFlor;
+        $('toggle-flor-sim').className = 'toggle-btn' + (flor ? ' ativo' : '');
+        $('toggle-flor-nao').className = 'toggle-btn' + (!flor ? ' ativo' : '');
+
+        const som = _cfgTemp.somAtivo;
+        $('toggle-som-sim').className = 'toggle-btn' + (som ? ' ativo' : '');
+        $('toggle-som-nao').className = 'toggle-btn' + (!som ? ' ativo' : '');
+
+        const wake = _cfgTemp.manterTelaLigada;
+        $('toggle-wake-sim').className = 'toggle-btn' + (wake ? ' ativo' : '');
+        $('toggle-wake-nao').className = 'toggle-btn' + (!wake ? ' ativo' : '');
+
+        const tl = _cfgTemp.timerLimite || 0;
+        [['toggle-timer-off',0],['toggle-timer-1800',1800],['toggle-timer-3600',3600],['toggle-timer-5400',5400],['toggle-timer-7200',7200]]
+          .forEach(([id, v]) => {
+            const el = $(id); if (el) el.className = 'toggle-btn' + (v === tl ? ' ativo' : '');
+          });
+      }
+
+      function setModalidadeConfig(mod) {
+        _cfgTemp.modalidade = mod;
+        renderConfigUI();
+      }
+
+      function setFlorConfig(val) {
+        _cfgTemp.comFlor = val;
+        renderConfigUI();
+      }
+
+      function setSomConfig(val) {
+        _cfgTemp.somAtivo = val;
+        renderConfigUI();
+      }
+
+      function setWakeLockConfig(val) {
+        _cfgTemp.manterTelaLigada = val;
+        renderConfigUI();
+      }
+
+      function salvarConfig() {
+        salvarSnapshot();
+        const n1 = $('cfg-nome-nos').value.trim() || 'NÓS';
+        const n2 = $('cfg-nome-eles').value.trim() || 'ELES';
+
+        const mudouModalidade = estado.modalidade !== _cfgTemp.modalidade;
+
+        estado.nomeNos = n1.substring(0, 15).toUpperCase();
+        estado.nomeEles = n2.substring(0, 15).toUpperCase();
+        estado.modalidade = _cfgTemp.modalidade;
+        estado.comFlor = _cfgTemp.comFlor;
+        estado.somAtivo = _cfgTemp.somAtivo;
+        estado.manterTelaLigada = _cfgTemp.manterTelaLigada;
+        estado.timerLimite = _cfgTemp.timerLimite || 0;
+
+        // Aplicar timer
+        timerLimite = estado.timerLimite;
+        timerPausar();
+        timerSegundos = timerLimite;
+        renderTimer();
+
+        if (mudouModalidade && estado.maos.length === 0 && !estado.trucoEstado) {
+          estado.valorAtual = estado.modalidade === 'mineiro' ? 2 : 1;
+        }
+
+        if (estado.manterTelaLigada) ativarWakeLock();
+        else liberarWakeLock();
+
+        fecharModal('overlay-config');
+        renderDistribuidor();
+        render();
+        toast('Configurações salvas!');
+      }
+
+      function editarNome(time) {
+        const atual = time === 'nos' ? estado.nomeNos : estado.nomeEles;
+        const novo = prompt('Nome da equipe:', atual);
+        if (novo && novo.trim()) {
+          salvarSnapshot();
+          if (time === 'nos') estado.nomeNos = novo.trim().substring(0, 15).toUpperCase();
+          else estado.nomeEles = novo.trim().substring(0, 15).toUpperCase();
+          renderDistribuidor();
+          render();
+        }
+      }
+
+      // ============================================================
+      // TEMA CLARO / ESCURO
+      // ============================================================
+      function aplicarTema(tema) {
+        if (tema === 'claro') {
+          document.documentElement.classList.add('tema-claro');
+          const btn = $('btn-tema');
+          if (btn) btn.textContent = '☀️';
+        } else {
+          document.documentElement.classList.remove('tema-claro');
+          const btn = $('btn-tema');
+          if (btn) btn.textContent = '🌙';
+        }
+      }
+
+      function toggleTema() {
+        estado.tema = estado.tema === 'claro' ? 'escuro' : 'claro';
+        aplicarTema(estado.tema);
+        salvarLocal();
+      }
+
+      // ============================================================
+      // TEMPORIZADOR
+      // ============================================================
+      function formatarTempo(s) {
+        const m = Math.floor(s / 60);
+        const ss = s % 60;
+        return `${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+      }
+
+      function renderTimer() {
+        const bar = $('timer-bar');
+        const display = $('timer-display');
+        const btnPlay = $('timer-btn-play');
+        if (!bar || !display) return;
+
+        if (timerLimite === 0) { bar.style.display = 'none'; return; }
+
+        bar.style.display = 'flex';
+        display.textContent = formatarTempo(timerSegundos);
+
+        const alerta = timerSegundos <= 300 && timerSegundos > 0 && timerRodando;
+        bar.classList.toggle('alerta', alerta);
+        display.classList.toggle('alerta', alerta);
+
+        if (btnPlay) btnPlay.textContent = timerRodando ? '⏸' : '▶';
+      }
+
+      function timerToggle() {
+        if (timerLimite === 0) return;
+        if (timerRodando) {
+          timerPausar();
+        } else {
+          timerIniciar();
+        }
+      }
+
+      function timerIniciar() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerRodando = true;
+        timerInterval = setInterval(() => {
+          if (timerSegundos <= 0) {
+            timerEsgotar();
+            return;
+          }
+          timerSegundos--;
+          if (timerSegundos === 120) tocarSom('truco'); // aviso 2 min restantes
+          if (timerSegundos === 60)  tocarSom('truco'); // aviso 1 min restante
+          renderTimer();
+        }, 1000);
+        renderTimer();
+      }
+
+      function timerPausar() {
+        timerRodando = false;
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        renderTimer();
+      }
+
+      function timerReset() {
+        timerPausar();
+        timerSegundos = timerLimite;
+        renderTimer();
+      }
+
+      function timerEsgotar() {
+        timerPausar();
+        timerSegundos = 0;
+        renderTimer();
+        vibrar([200, 100, 200, 100, 400]);
+        tocarSom('vitoria');
+        toast('⏰ Tempo esgotado!', 3000);
+      }
+
+      function timerNovaRodada() {
+        // Reinicia ao avançar rodada se temporizador ativo
+        if (timerLimite > 0) {
+          timerPausar();
+          timerSegundos = timerLimite;
+          renderTimer();
+        }
+      }
+
+      function setTimerConfig(seg) {
+        timerLimite = seg;
+        estado.timerLimite = seg;
+        const ids  = ['toggle-timer-off','toggle-timer-1800','toggle-timer-3600','toggle-timer-5400','toggle-timer-7200'];
+        const vals = [0, 1800, 3600, 5400, 7200];
+        ids.forEach((id, i) => {
+          const el = $(id);
+          if (el) el.className = 'toggle-btn' + (vals[i] === seg ? ' ativo' : '');
+        });
+      }
+
+      // ============================================================
+      // PLACAR DE SÉRIES
+      // ============================================================
+      function registrarPartida(campeao) {
+        historicoPartidas.push({
+          n: historicoPartidas.length + 1,
+          nos: estado.pontosNos,
+          eles: estado.pontosEles,
+          vencedor: campeao,
+          nomeNos: estado.nomeNos,
+          nomeEles: estado.nomeEles,
+          data: new Date().toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }),
+        });
+        salvarSeriesLocal();
+      }
+
+      function salvarSeriesLocal()   { DataSync.salvarSeries(historicoPartidas); }
+      function carregarSeriesLocal() { historicoPartidas = DataSync.carregarSeries(); }
+
+      function abrirSeries() {
+        const { nomeNos, nomeEles, partidasGanhasNos, partidasGanhasEles } = estado;
+        $('series-total-nos').textContent = partidasGanhasNos;
+        $('series-total-eles').textContent = partidasGanhasEles;
+        $('series-label-nos').textContent = nomeNos;
+        $('series-label-eles').textContent = nomeEles;
+        $('series-sub').textContent = `${historicoPartidas.length} partida(s) disputada(s)`;
+
+        const lista = $('series-lista');
+        if (historicoPartidas.length === 0) {
+          lista.innerHTML = '<div style="text-align:center;padding:1rem;font-size:0.75rem;font-family:sans-serif;color:rgba(255,255,255,0.35)">Nenhuma partida encerrada ainda</div>';
+        } else {
+          lista.innerHTML = [...historicoPartidas].reverse().map(p => {
+            const nosVenceu = p.vencedor === 'nos';
+            return `
+              <div class="serie-item">
+                <div class="serie-num">#${p.n}</div>
+                <div class="serie-pts ${nosVenceu ? 'venceu' : 'perdeu'}">${p.nos}</div>
+                <div class="serie-sep">×</div>
+                <div class="serie-pts ${!nosVenceu ? 'venceu' : 'perdeu'}">${p.eles}</div>
+                <div class="serie-vencedor-badge">${nosVenceu ? '🏆' : '🔥'}<br>${p.data}</div>
+              </div>`;
+          }).join('');
+        }
+
+        abrirModal('overlay-series');
+      }
+
+      function confirmarZerarSeries() {
+        confirmar(
+          'Zerar séries',
+          'Apaga o histórico de todas as partidas e zera o placar de séries.',
+          () => {
+            historicoPartidas = [];
+            estado.partidasGanhasNos = 0;
+            estado.partidasGanhasEles = 0;
+            salvarSeriesLocal();
+            salvarLocal();
+            abrirSeries();
+            toast('Séries zeradas!');
+          }
+        );
+      }
+
+      // ============================================================
+      // COMPARTILHAR RESULTADO
+      // ============================================================
+      function gerarTextoResultado() {
+        const { nomeNos, nomeEles, pontosNos, pontosEles, partidasGanhasNos, partidasGanhasEles } = estado;
+        const vencedor = pontosNos >= 12 ? nomeNos : nomeEles;
+        const ptsV = pontosNos >= 12 ? pontosNos : pontosEles;
+        const ptsP = pontosNos >= 12 ? pontosEles : pontosNos;
+        return `🃏 TRUCO — Resultado da Partida\n\n🏆 ${vencedor} venceu!\n📊 Placar: ${ptsV} × ${ptsP}\n\n${nomeNos}: ${partidasGanhasNos} série(s)\n${nomeEles}: ${partidasGanhasEles} série(s)\n\n🎯 Jogado com o Marcador de Truco`;
+      }
+
+      function gerarTextoSeries() {
+        const { nomeNos, nomeEles, partidasGanhasNos, partidasGanhasEles } = estado;
+        let txt = `🃏 TRUCO — Placar de Séries\n\n${nomeNos}: ${partidasGanhasNos} × ${partidasGanhasEles} :${nomeEles}\n\n`;
+        if (historicoPartidas.length > 0) {
+          txt += 'Partidas:\n';
+          historicoPartidas.forEach(p => {
+            const v = p.vencedor === 'nos' ? p.nomeNos : p.nomeEles;
+            txt += `  #${p.n}: ${p.nos}×${p.eles} → ${v} 🏆\n`;
+          });
+        }
+        return txt;
+      }
+
+      async function compartilhar(texto) {
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: '🃏 Truco', text: texto });
+          } else {
+            await navigator.clipboard.writeText(texto);
+            toast('📋 Copiado para a área de transferência!', 2500);
+          }
+        } catch(e) {
+          // fallback manual
+          try {
+            await navigator.clipboard.writeText(texto);
+            toast('📋 Copiado para a área de transferência!', 2500);
+          } catch(e2) {
+            toast('Não foi possível compartilhar.', 2000);
+          }
+        }
+      }
+
+      function compartilharResultado() { compartilhar(gerarTextoResultado()); }
+      function compartilharSeries()    { compartilhar(gerarTextoSeries()); }
+
+      // SINAIS DO TRUCO
+      function abrirSinaisModal() {
+        abrirModal('overlay-sinais');
+      }
+
+      // CONSULTOR DE VIRA & MANILHAS
+      // ============================================================
+      function abrirViraModal() {
+        renderCartasGrid();
+        atualizarInfoManilha(estado.cartaVira);
+        abrirModal('overlay-vira');
+      }
+
+      function renderCartasGrid() {
+        const grid = $('vira-cartas-grid');
+        grid.innerHTML = '';
+
+        ORDEM_CARTAS_TRUCO.forEach((carta) => {
+          const btn = document.createElement('button');
+          btn.className = 'carta-btn' + (carta === estado.cartaVira ? ' selecionada' : '');
+          btn.textContent = carta;
+          btn.onclick = () => {
+            estado.cartaVira = carta;
+            salvarLocal();
+            renderCartasGrid();
+            atualizarInfoManilha(carta);
+          };
+          grid.appendChild(btn);
+        });
+      }
+
+      function atualizarInfoManilha(vira) {
+        const idx = ORDEM_CARTAS_TRUCO.indexOf(vira);
+        const proximaCarta =
+          idx < ORDEM_CARTAS_TRUCO.length - 1 ? ORDEM_CARTAS_TRUCO[idx + 1] : ORDEM_CARTAS_TRUCO[0];
+
+        $('manilha-resultado-txt').textContent =
+          NOMES_CARTAS_COMPLETO[proximaCarta] || proximaCarta;
+
+        const container = $('manilha-naipes-container');
+        container.innerHTML = `
+    <div class="naipe-item paus">♣ ZAP (${proximaCarta})</div>
+    <div class="naipe-item copas">♥ COPETA (${proximaCarta})</div>
+    <div class="naipe-item espadas">♠ ESPADILHA (${proximaCarta})</div>
+    <div class="naipe-item ouros">♦ PICA-FUMO (${proximaCarta})</div>
+  `;
+      }
+
+      // ============================================================
+      // DISTRIBUIDOR (DANDO AS CARTAS NA MESA)
+      // Cálculo geométrico no SVG:
+      // Posição 1 fica EMBAIXO (90° em coordenadas SVG com Y para baixo).
+      // ============================================================
+      function calcPosicoesSVG(n) {
+        const cx = 60,
+          cy = 60,
+          r = 40;
+        const posicoes = [];
+        for (let i = 0; i < n; i++) {
+          // 90° = parte inferior (embaixo, próximo ao usuário)
+          // Sentido horário: + (360/n)*i
+          const angDeg = (90 + (360 / n) * i) % 360;
+          const angRad = (angDeg * Math.PI) / 180;
+          posicoes.push({
+            num: i + 1,
+            x: cx + r * Math.cos(angRad),
+            y: cy + r * Math.sin(angRad),
+          });
+        }
+        return posicoes;
+      }
+
+      function getEquipeJogador(numJogador, total) {
+        // Em duplas (4 jogadores): J1 & J3 = NÓS, J2 & J4 = ELES
+        // Em 6 jogadores: J1, J3, J5 = NÓS; J2, J4, J6 = ELES
+        // Em 2 jogadores: J1 = NÓS, J2 = ELES
+        return numJogador % 2 !== 0 ? 'nos' : 'eles';
+      }
+
+      function getNomeJogador(numJogador, total) {
+        const eq = getEquipeJogador(numJogador, total);
+        const nomeEq = eq === 'nos' ? estado.nomeNos : estado.nomeEles;
+        return `J${numJogador} (${nomeEq})`;
+      }
+
+      function getJogadorMao(distAtual, total, sentido) {
+        // O "Mão" é quem joga primeiro na rodada (o próximo após o distribuidor)
+        if (sentido === 'horario') {
+          return (distAtual % total) + 1;
+        } else {
+          return distAtual === 1 ? total : distAtual - 1;
+        }
+      }
+
+      function renderDistribuidor() {
+        const { dist, rodada } = estado;
+        const { numJogadores, sentido, jogadorAtual } = dist;
+
+        const g = $('dist-posicoes');
+        if (!g) return;
+        g.innerHTML = '';
+
+        const posicoes = calcPosicoesSVG(numJogadores);
+
+        posicoes.forEach((pos) => {
+          const isAtivo = pos.num === jogadorAtual;
+          const equipe = getEquipeJogador(pos.num, numJogadores);
+          const raio = 13;
+
+          // Círculo da posição do jogador
+          const circ = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circ.setAttribute('cx', pos.x);
+          circ.setAttribute('cy', pos.y);
+          circ.setAttribute('r', raio);
+          circ.setAttribute('class', `dist-pos time-${equipe}-pos` + (isAtivo ? ' ativo' : ''));
+          circ.style.cursor = 'pointer';
+          circ.onclick = () => {
+            salvarSnapshot();
+            estado.dist.jogadorAtual = pos.num;
+            salvarLocal();
+            tocarSom('carta');
+            renderDistribuidor();
+            toast(`Dando as cartas: ${getNomeJogador(pos.num, numJogadores)}`);
+          };
+          g.appendChild(circ);
+
+          if (isAtivo) {
+            // Mini ícone de carta estilizado no jogador ativo
+            const cw = 11,
+              ch = 15;
+            const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            rect.setAttribute('x', pos.x - cw / 2);
+            rect.setAttribute('y', pos.y - ch / 2);
+            rect.setAttribute('width', cw);
+            rect.setAttribute('height', ch);
+            rect.setAttribute('rx', 2);
+            rect.setAttribute('fill', 'var(--creme)');
+            rect.setAttribute('stroke', 'rgba(0,0,0,0.5)');
+            rect.setAttribute('stroke-width', '1');
+            rect.style.pointerEvents = 'none';
+            g.appendChild(rect);
+
+            const naipe = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            naipe.setAttribute('x', pos.x);
+            naipe.setAttribute('y', pos.y + 1);
+            naipe.setAttribute('text-anchor', 'middle');
+            naipe.setAttribute('dominant-baseline', 'central');
+            naipe.setAttribute('font-size', '9');
+            naipe.setAttribute('fill', '#c0392b');
+            naipe.textContent = '♠';
+            naipe.style.pointerEvents = 'none';
+            g.appendChild(naipe);
+          } else {
+            // Número do jogador
+            const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            txt.setAttribute('x', pos.x);
+            txt.setAttribute('y', pos.y);
+            txt.setAttribute('class', 'dist-pos-num');
+            txt.textContent = pos.num;
+            txt.style.pointerEvents = 'none';
+            g.appendChild(txt);
+          }
+        });
+
+        // Informações de texto ao lado da mesa
+        const nomeDealer = getNomeJogador(jogadorAtual, numJogadores);
+        $('dist-nome-jogador').textContent = nomeDealer;
+
+        const jogadorMao = getJogadorMao(jogadorAtual, numJogadores, sentido);
+        const nomeMao = getNomeJogador(jogadorMao, numJogadores);
+        $('dist-mao-comeca').textContent = `Começa jogando (Mão): ${nomeMao}`;
+
+        const horario = sentido === 'horario';
+        $('dist-seta-icon').textContent = horario ? '↻' : '↺';
+        $('dist-sentido-txt').textContent = horario ? 'Sentido Horário' : 'Sentido Anti-horário';
+      }
+
+      function avancarDistribuidor() {
+        const { dist } = estado;
+        const { numJogadores, sentido, jogadorAtual } = dist;
+        if (sentido === 'horario') {
+          dist.jogadorAtual = (jogadorAtual % numJogadores) + 1;
+        } else {
+          dist.jogadorAtual = jogadorAtual === 1 ? numJogadores : jogadorAtual - 1;
+        }
+        tocarSom('carta');
+      }
+
+      function alternarSentidoDistribuidor() {
+        salvarSnapshot();
+        estado.dist.sentido = estado.dist.sentido === 'horario' ? 'antihorario' : 'horario';
+        renderDistribuidor();
+        salvarLocal();
+        toast(
+          `Sentido alterado para: ${estado.dist.sentido === 'horario' ? 'Horário' : 'Anti-horário'}`
+        );
+      }
+
+      // Configuração do distribuidor
+      let _distCfgTemp = {};
+
+      function abrirConfigDistribuidor() {
+        _distCfgTemp = { ...estado.dist };
+        setDistJogadores(_distCfgTemp.numJogadores);
+        setDistSentido(_distCfgTemp.sentido);
+        renderBtnsInicial(_distCfgTemp.numJogadores, _distCfgTemp.jogadorAtual);
+        abrirModal('overlay-dist-config');
+      }
+
+      function setDistJogadores(n) {
+        _distCfgTemp.numJogadores = n;
+        [2, 4, 6].forEach((v) => {
+          $('dist-btn-' + v).className = 'toggle-btn' + (v === n ? ' ativo' : '');
+        });
+        if (_distCfgTemp.jogadorAtual > n) _distCfgTemp.jogadorAtual = 1;
+        renderBtnsInicial(n, _distCfgTemp.jogadorAtual);
+      }
+
+      function setDistSentido(s) {
+        _distCfgTemp.sentido = s;
+        $('dist-btn-horario').className = 'toggle-btn' + (s === 'horario' ? ' ativo' : '');
+        $('dist-btn-antihorario').className = 'toggle-btn' + (s === 'antihorario' ? ' ativo' : '');
+      }
+
+      function renderBtnsInicial(n, atual) {
+        const cont = $('dist-btns-inicial');
+        cont.innerHTML = '';
+        for (let i = 1; i <= n; i++) {
+          const btn = document.createElement('button');
+          btn.className = 'toggle-btn' + (i === atual ? ' ativo' : '');
+          const eq = getEquipeJogador(i, n);
+          const eqNome = eq === 'nos' ? estado.nomeNos : estado.nomeEles;
+          btn.textContent = `J${i} (${eqNome})`;
+          btn.style.flex = '0 0 auto';
+          btn.style.minWidth = '54px';
+          btn.onclick = () => {
+            _distCfgTemp.jogadorAtual = i;
+            renderBtnsInicial(n, i);
+          };
+          cont.appendChild(btn);
+        }
+      }
+
+      function salvarConfigDist() {
+        salvarSnapshot();
+        estado.dist = { ..._distCfgTemp };
+        fecharModal('overlay-dist-config');
+        renderDistribuidor();
+        salvarLocal();
+        toast('Configurações do distribuidor salvas!');
+      }
+
+      // ============================================================
+      // FECHAR MODAIS AO CLICAR NO FUNDO
+      // ============================================================
+      const OVERLAY_BLOQUEADOS = ['overlay-vitoria'];
+      document.querySelectorAll('.overlay').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          if (e.target === el && !OVERLAY_BLOQUEADOS.includes(el.id)) {
+            fecharModal(el.id);
+          }
+        });
+      });
+
+      // ============================================================
+      // SINTETIZADOR DE AUDIO WEB (100% OFFLINE)
+      // ============================================================
+      let _audioCtx = null;
+
+      function getAudioCtx() {
+        if (!_audioCtx) {
+          try {
+            const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtxClass) _audioCtx = new AudioCtxClass();
+          } catch (e) {}
+        }
+        return _audioCtx;
+      }
+
+      function tocarSom(tipo) {
+        if (!estado.somAtivo) return;
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+
+        try {
+          if (ctx.state === 'suspended') ctx.resume();
+
+          const now = ctx.currentTime;
+          const receitas = {
+            mao: () => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.frequency.setValueAtTime(460, now);
+              osc.frequency.exponentialRampToValueAtTime(320, now + 0.09);
+              gain.gain.setValueAtTime(0.2, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+              osc.start(now);
+              osc.stop(now + 0.1);
+            },
+            truco: () => {
+              [0, 0.11].forEach((delay, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(i === 0 ? 330 : 494, now + delay);
+                gain.gain.setValueAtTime(0.22, now + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.16);
+                osc.start(now + delay);
+                osc.stop(now + delay + 0.16);
+              });
+            },
+            aceitar: () => {
+              [0, 0.09, 0.2].forEach((delay, i) => {
+                const freq = [392, 523, 659][i];
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.setValueAtTime(freq, now + delay);
+                gain.gain.setValueAtTime(0.18, now + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.13);
+                osc.start(now + delay);
+                osc.stop(now + delay + 0.13);
+              });
+            },
+            correr: () => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(440, now);
+              osc.frequency.exponentialRampToValueAtTime(180, now + 0.28);
+              gain.gain.setValueAtTime(0.22, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+              osc.start(now);
+              osc.stop(now + 0.3);
+            },
+            vitoria: () => {
+              const notas = [523, 659, 784, 1047];
+              notas.forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.setValueAtTime(freq, now + i * 0.13);
+                gain.gain.setValueAtTime(0.24, now + i * 0.13);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.22);
+                osc.start(now + i * 0.13);
+                osc.stop(now + i * 0.13 + 0.22);
+              });
+            },
+            ponto: () => {
+              [0, 0.08].forEach((delay, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.setValueAtTime(i === 0 ? 523 : 659, now + delay);
+                gain.gain.setValueAtTime(0.16, now + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.12);
+                osc.start(now + delay);
+                osc.stop(now + delay + 0.12);
+              });
+            },
+            desfazer: () => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.frequency.setValueAtTime(320, now);
+              osc.frequency.exponentialRampToValueAtTime(440, now + 0.1);
+              gain.gain.setValueAtTime(0.15, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+              osc.start(now);
+              osc.stop(now + 0.12);
+            },
+            carta: () => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(700, now);
+              osc.frequency.exponentialRampToValueAtTime(350, now + 0.05);
+              gain.gain.setValueAtTime(0.12, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+              osc.start(now);
+              osc.stop(now + 0.06);
+            },
+          };
+
+          if (receitas[tipo]) receitas[tipo]();
+        } catch (e) {}
+      }
+
+      // Destravar AudioContext no primeiro toque
+      function initAudio() {
+        const ctx = getAudioCtx();
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+      }
+      document.addEventListener('touchstart', initAudio, { once: true, passive: true });
+      document.addEventListener('click', initAudio, { once: true, passive: true });
+
+      // ============================================================
+      // SCREEN WAKE LOCK API (MANTER TELA LIGADA DURANTE O JOGO)
+      // ============================================================
+      let _wakeLock = null;
+
+      async function ativarWakeLock() {
+        if ('wakeLock' in navigator && estado.manterTelaLigada) {
+          try {
+            _wakeLock = await navigator.wakeLock.request('screen');
+            _wakeLock.addEventListener('release', () => {
+              _wakeLock = null;
+            });
+          } catch (e) {}
+        }
+      }
+
+      function liberarWakeLock() {
+        if (_wakeLock) {
+          try {
+            _wakeLock.release();
+            _wakeLock = null;
+          } catch (e) {}
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && estado.manterTelaLigada) {
+          ativarWakeLock();
+        }
+      });
+
+      // ============================================================
+      // PWA — Manifest e Service Worker inline
+      // ============================================================
+      (function instalaPWA() {
+        // Gera ícone SVG em base64 para o manifest
+        const iconSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+          <rect width="512" height="512" rx="96" fill="#0d2f1e"/>
+          <text x="256" y="340" font-size="280" text-anchor="middle" font-family="serif" fill="#d4a017">♠</text>
+          <text x="256" y="160" font-size="90" text-anchor="middle" font-family="sans-serif" font-weight="900" fill="#f5c842">TRUCO</text>
+        </svg>`;
+        const iconB64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSVG)));
+
+        // Manifest como Blob URL
+        const manifest = {
+          name: 'Truco — Marcador Completo',
+          short_name: 'Truco',
+          description: 'Marcador de Truco Paulista e Mineiro com placar, séries e sinais',
+          start_url: './',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#071a10',
+          theme_color: '#071a10',
+          lang: 'pt-BR',
+          categories: ['games', 'utilities'],
+          icons: [
+            { src: iconB64, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconB64, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' },
+          ],
+        };
+        try {
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          const url  = URL.createObjectURL(blob);
+          document.getElementById('pwa-manifest-link').href = url;
+        } catch(e) {}
+
+        // Service Worker inline — cache offline
+        if ('serviceWorker' in navigator) {
+          const swCode = `
+const CACHE = 'truco-v2';
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html'])).catch(()=>{}));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));
+  self.clients.claim();
+});
+self.addEventListener('fetch', e => {
+  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+});`;
+          try {
+            const swBlob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl  = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+          } catch(e) {}
+        }
+      })();
+
+      // Prompt de instalação PWA (banner "Adicionar à tela inicial")
+      let _deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        _deferredInstallPrompt = e;
+        const btn = $('btn-instalar-pwa');
+        if (btn) btn.style.display = 'flex';
+      });
+      window.addEventListener('appinstalled', () => {
+        _deferredInstallPrompt = null;
+        const btn = $('btn-instalar-pwa');
+        if (btn) btn.style.display = 'none';
+        toast('✅ App instalado!', 3000);
+      });
+      function instalarPWA() {
+        if (_deferredInstallPrompt) {
+          _deferredInstallPrompt.prompt();
+          _deferredInstallPrompt.userChoice.then(() => { _deferredInstallPrompt = null; });
+        } else {
+          toast('Use o menu do navegador → "Adicionar à tela inicial"', 4000);
+        }
+      }
+
+      // ============================================================
+      // INICIALIZACAO
+      // ============================================================
+      carregarLocal();
+      carregarSeriesLocal();
+
+      // Aplicar tema salvo
+      aplicarTema(estado.tema || 'escuro');
+
+      // Inicializar temporizador com valor salvo
+      timerLimite   = estado.timerLimite || 0;
+      timerSegundos = timerLimite;
+
+      renderDistribuidor();
+      renderTimer();
+      render();
+      ativarWakeLock();
+    </script>
+  </body>
+</html>
