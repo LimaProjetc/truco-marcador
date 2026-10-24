@@ -1,0 +1,51 @@
+{
+  "id": "/truco-marcador/",
+  "name": "Truco — Marcador Completo",
+  "short_name": "Truco",
+  "description": "Marcador completo de Truco Paulista e Mineiro com placar, séries, sinais, distribuidor e temporizador.",
+  "start_url": "/truco-marcador/",
+  "scope": "/truco-marcador/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#071a10",
+  "theme_color": "#071a10",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "categories": ["games", "utilities"],
+  "icons": [
+    {
+      "src": "/truco-marcador/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/truco-marcador/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/truco-marcador/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/truco-marcador/screenshot-mobile.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Placar principal do Truco"
+    },
+    {
+      "src": "/truco-marcador/screenshot-desktop.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Truco Marcador em tela grande"
+    }
+  ]
+}

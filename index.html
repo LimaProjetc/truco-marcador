@@ -10,7 +10,11 @@
     <meta name="apple-mobile-web-app-title" content="Truco" />
     <meta name="application-name" content="Truco Marcador" />
     <meta name="description" content="Marcador completo de Truco Paulista e Mineiro com placar, séries e sinais" />
-    <link rel="manifest" href="#" id="pwa-manifest-link" />
+    <link rel="manifest" href="/truco-marcador/manifest.json" />
+    <!-- Ícone para iOS (não usa manifest) -->
+    <link rel="apple-touch-icon" href="/truco-marcador/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/truco-marcador/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/truco-marcador/icon-512.png" />
     <title>Truco — Marcador Completo</title>
     <style>
       :root {
@@ -4583,60 +4587,44 @@
       // ============================================================
       // PWA — Manifest e Service Worker inline
       // ============================================================
-      (function instalaPWA() {
-        // Gera ícone SVG em base64 para o manifest
-        const iconSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-          <rect width="512" height="512" rx="96" fill="#0d2f1e"/>
-          <text x="256" y="340" font-size="280" text-anchor="middle" font-family="serif" fill="#d4a017">♠</text>
-          <text x="256" y="160" font-size="90" text-anchor="middle" font-family="sans-serif" font-weight="900" fill="#f5c842">TRUCO</text>
-        </svg>`;
-        const iconB64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSVG)));
-
-        // Manifest como Blob URL
-        const manifest = {
-          name: 'Truco — Marcador Completo',
-          short_name: 'Truco',
-          description: 'Marcador de Truco Paulista e Mineiro com placar, séries e sinais',
-          start_url: './',
-          display: 'standalone',
-          orientation: 'portrait',
-          background_color: '#071a10',
-          theme_color: '#071a10',
-          lang: 'pt-BR',
-          categories: ['games', 'utilities'],
-          icons: [
-            { src: iconB64, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-            { src: iconB64, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' },
-          ],
-        };
-        try {
-          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-          const url  = URL.createObjectURL(blob);
-          document.getElementById('pwa-manifest-link').href = url;
-        } catch(e) {}
-
-        // Service Worker inline — cache offline
-        if ('serviceWorker' in navigator) {
-          const swCode = `
-const CACHE = 'truco-v2';
+      // Service Worker inline — cache offline
+      if ('serviceWorker' in navigator) {
+        const swCode = `
+const CACHE = 'truco-v2-r1';
+const ASSETS = [
+  '/truco-marcador/',
+  '/truco-marcador/index.html',
+  '/truco-marcador/manifest.json',
+  '/truco-marcador/icon-192.png',
+  '/truco-marcador/icon-512.png'
+];
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html'])).catch(()=>{}));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS).catch(()=>{})));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));
+  e.waitUntil(caches.keys().then(ks =>
+    Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))
+  ));
   self.clients.claim();
 });
 self.addEventListener('fetch', e => {
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  e.respondWith(
+    fetch(e.request)
+      .then(r => {
+        const clone = r.clone();
+        caches.open(CACHE).then(c => c.put(e.request, clone));
+        return r;
+      })
+      .catch(() => caches.match(e.request))
+  );
 });`;
-          try {
-            const swBlob = new Blob([swCode], { type: 'application/javascript' });
-            const swUrl  = URL.createObjectURL(swBlob);
-            navigator.serviceWorker.register(swUrl).catch(() => {});
-          } catch(e) {}
-        }
-      })();
+        try {
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl  = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch(e) {}
+      }
 
       // Prompt de instalação PWA (banner "Adicionar à tela inicial")
       let _deferredInstallPrompt = null;
