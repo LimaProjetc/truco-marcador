@@ -4024,8 +4024,8 @@
       }
 
       function setTimerConfig(seg) {
-        timerLimite = seg;
-        estado.timerLimite = seg;
+        // Grava apenas no temp — aplicado de verdade ao clicar Salvar
+        _cfgTemp.timerLimite = seg;
         const ids  = ['toggle-timer-off','toggle-timer-1800','toggle-timer-3600','toggle-timer-5400','toggle-timer-7200'];
         const vals = [0, 1800, 3600, 5400, 7200];
         ids.forEach((id, i) => {
