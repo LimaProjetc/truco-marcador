@@ -3096,42 +3096,53 @@
         const { nomeNos, nomeEles, maos } = estado;
 
         if (isMaoDeFerro) {
+          // 11×11: Mão de Ferro — jogo no escuro, vale 1 pt, sem truco, sem correr
           al11.style.display = 'block';
           al11.className = 'mao11-alerta mao-ferro';
           $('mao11-titulo-txt').textContent = '⚡ MÃO DE FERRO (11 × 11)';
           $('mao11-desc').textContent =
-            'Jogo no escuro! Ninguém olha as cartas até jogar na mesa. Proibido trucar ou correr. Quem vencer leva a partida!';
+            'Jogo no escuro! Ninguém olha as próprias cartas antes de jogar. ' +
+            'Truco e correr são proibidos. Quem vencer esta mão ganha a partida!';
           btsArea.innerHTML = '';
+
         } else if (isMao11Nos) {
+          // Time Nós com 11: pode ver as cartas do parceiro e decidir
           al11.style.display = 'block';
           al11.className = 'mao11-alerta';
           $('mao11-titulo-txt').textContent = `⚠️ MÃO DE 11 — ${nomeNos}`;
           $('mao11-desc').textContent =
-            `Os parceiros de ${nomeNos} podem olhar as cartas um do outro e decidir se jogam ou correm. Truco é proibido!`;
+            `Os parceiros de ${nomeNos} podem trocar as cartas entre si e decidir: ` +
+            `jogar (vale 1 ponto) ou correr (dá 1 ponto para ${nomeEles}). ` +
+            `Truco é proibido para os dois lados.`;
           if (maos.length === 0) {
             btsArea.innerHTML = `
-        <button class="btn-truco btn-recusar" onclick="correrMao11('nos')" style="font-size:0.75rem;padding:0.5rem 0.8rem">
-          CORRER (+1 p/ ${nomeEles})
-        </button>
-      `;
+              <button class="btn-truco btn-recusar" onclick="correrMao11('nos')"
+                style="font-size:0.75rem;padding:0.5rem 0.8rem;margin-top:0.4rem">
+                ${nomeNos} CORRE → +1 p/ ${nomeEles}
+              </button>`;
           } else {
             btsArea.innerHTML = '';
           }
+
         } else if (isMao11Eles) {
+          // Time Eles com 11: pode ver as cartas do parceiro e decidir
           al11.style.display = 'block';
           al11.className = 'mao11-alerta';
           $('mao11-titulo-txt').textContent = `⚠️ MÃO DE 11 — ${nomeEles}`;
           $('mao11-desc').textContent =
-            `Os parceiros de ${nomeEles} podem olhar as cartas um do outro e decidir se jogam ou correm. Truco é proibido!`;
+            `Os parceiros de ${nomeEles} podem trocar as cartas entre si e decidir: ` +
+            `jogar (vale 1 ponto) ou correr (dá 1 ponto para ${nomeNos}). ` +
+            `Truco é proibido para os dois lados.`;
           if (maos.length === 0) {
             btsArea.innerHTML = `
-        <button class="btn-truco btn-recusar" onclick="correrMao11('eles')" style="font-size:0.75rem;padding:0.5rem 0.8rem">
-          CORRER (+1 p/ ${nomeNos})
-        </button>
-      `;
+              <button class="btn-truco btn-recusar" onclick="correrMao11('eles')"
+                style="font-size:0.75rem;padding:0.5rem 0.8rem;margin-top:0.4rem">
+                ${nomeEles} CORRE → +1 p/ ${nomeNos}
+              </button>`;
           } else {
             btsArea.innerHTML = '';
           }
+
         } else {
           al11.style.display = 'none';
           btsArea.innerHTML = '';
@@ -3150,53 +3161,19 @@
         const btnsTrucoArea = $('btns-truco-area');
 
         if (isMao11Ativa) {
-          // Mão de Ferro (11x11): truco proibido para TODOS
-          // Mão de 11 simples: truco proibido APENAS para quem tem 11 pts
-          // Quem tem menos pontos PODE pedir truco normalmente
-          const { pontosNos, pontosEles } = estado;
-          const isMaoDeFerro = pontosNos === 11 && pontosEles === 11;
-
-          if (isMaoDeFerro) {
-            // Proibido para os dois
-            btnsTrucoArea.style.display = 'grid';
-            btnsResp.style.display = 'none';
-            etBox.style.display = 'none';
-            btnPedir.disabled = true;
-            btnPedirEles.disabled = true;
-            btnPedir.textContent = 'TRUCO PROIBIDO';
-            btnPedirEles.textContent = 'TRUCO PROIBIDO';
-            return;
-          }
-
-          // Mão de 11 simples: bloqueia apenas o lado com 11
-          // O outro lado PODE pedir truco normalmente — não retorna aqui,
-          // cai no bloco normal abaixo com disabled seletivo
-          const nos11 = pontosNos === 11;
-          const eles11 = pontosEles === 11;
-
-          if (!trucoEstado) {
-            btnsTrucoArea.style.display = 'grid';
-            btnsResp.style.display = 'none';
-            etBox.style.display = 'none';
-
-            const idxAtual = valores.indexOf(valorAtual);
-            const proxValor = idxAtual < valores.length - 1 ? valores[idxAtual + 1] : null;
-
-            if (proxValor) {
-              const nomeProx = idxAtual === 0 ? 'TRUCO!' : NOMES_TRUCO[proxValor] + '!';
-              btnPedir.textContent = nos11 ? 'TRUCO PROIBIDO' : `${nomeProx} (${nomeNos})`;
-              btnPedirEles.textContent = eles11 ? 'TRUCO PROIBIDO' : `${nomeProx} (${nomeEles})`;
-              btnPedir.disabled = nos11 || rodadaEncerrada;
-              btnPedirEles.disabled = eles11 || rodadaEncerrada;
-            } else {
-              btnPedir.textContent = nos11 ? 'TRUCO PROIBIDO' : 'VALOR MÁXIMO (12)';
-              btnPedirEles.textContent = eles11 ? 'TRUCO PROIBIDO' : 'VALOR MÁXIMO (12)';
-              btnPedir.disabled = true;
-              btnPedirEles.disabled = true;
-            }
-            return;
-          }
-          // Se já há trucoEstado em mão de 11, deixa cair no bloco normal de resposta
+          // REGRA OFICIAL:
+          // Mão de 11 simples (um time com 11) → truco PROIBIDO para os DOIS lados.
+          //   O time com 11 decide: jogar (vale 1 ponto) ou correr (dá 1 ponto ao adversário).
+          //   Se decidir jogar, a rodada acontece normalmente SEM possibilidade de truco.
+          // Mão de Ferro (11×11) → jogo no escuro, truco proibido, vale 1 ponto.
+          btnsTrucoArea.style.display = 'grid';
+          btnsResp.style.display = 'none';
+          etBox.style.display = 'none';
+          btnPedir.disabled = true;
+          btnPedirEles.disabled = true;
+          btnPedir.textContent = 'TRUCO PROIBIDO';
+          btnPedirEles.textContent = 'TRUCO PROIBIDO';
+          return;
         }
 
         if (trucoEstado) {
@@ -3727,6 +3704,7 @@
         $('vitoria-nome').textContent = `${vencedorNome} VENCEU!`;
         $('vitoria-placar').textContent = `Placar final: ${ptsVencedor} a ${ptsPerdedor}`;
         registrarPartida(timeCampeao);
+        timerFimDePartida();
         abrirModal('overlay-vitoria');
         vibrar([100, 60, 100, 60, 250]);
       }
@@ -3750,7 +3728,7 @@
         }
 
         avancarDistribuidor();
-        timerNovaRodada();
+        timerNovaPartida();
         renderDistribuidor();
         render();
         toast(manterPartidas ? 'Nova partida iniciada!' : 'Jogo totalmente zerado!');
@@ -4015,7 +3993,21 @@
       }
 
       function timerNovaRodada() {
-        // Reinicia ao avançar rodada se temporizador ativo
+        // NÃO reseta entre rodadas — o timer é da partida inteira, não da rodada
+        // Apenas garante que o display está atualizado
+        renderTimer();
+      }
+
+      function timerFimDePartida() {
+        // Chamado apenas quando há um vencedor — para o timer
+        if (timerLimite > 0) {
+          timerPausar();
+          renderTimer();
+        }
+      }
+
+      function timerNovaPartida() {
+        // Chamado ao iniciar nova partida — reinicia o timer do zero
         if (timerLimite > 0) {
           timerPausar();
           timerSegundos = timerLimite;
