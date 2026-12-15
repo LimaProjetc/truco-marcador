@@ -982,6 +982,10 @@
         display: flex;
         gap: 0.4rem;
       }
+      .toggle-grupo.timer-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
       .toggle-btn {
         flex: 1;
         padding: 0.5rem 0.3rem;
@@ -2157,12 +2161,16 @@
           </div>
         </div>
         <div class="input-grupo">
-          <label class="input-label">TEMPORIZADOR POR RODADA</label>
-          <div class="toggle-grupo">
+          <label class="input-label">TEMPORIZADOR DA PARTIDA</label>
+          <div class="toggle-grupo timer-grid">
             <button class="toggle-btn" id="toggle-timer-off"  onclick="setTimerConfig(0)">Desl.</button>
+            <button class="toggle-btn" id="toggle-timer-900"  onclick="setTimerConfig(900)">15min</button>
             <button class="toggle-btn" id="toggle-timer-1800" onclick="setTimerConfig(1800)">30min</button>
+            <button class="toggle-btn" id="toggle-timer-2700" onclick="setTimerConfig(2700)">45min</button>
             <button class="toggle-btn" id="toggle-timer-3600" onclick="setTimerConfig(3600)">1h</button>
+            <button class="toggle-btn" id="toggle-timer-4500" onclick="setTimerConfig(4500)">1h15</button>
             <button class="toggle-btn" id="toggle-timer-5400" onclick="setTimerConfig(5400)">1h30</button>
+            <button class="toggle-btn" id="toggle-timer-6300" onclick="setTimerConfig(6300)">1h45</button>
             <button class="toggle-btn" id="toggle-timer-7200" onclick="setTimerConfig(7200)">2h</button>
           </div>
         </div>
@@ -2726,6 +2734,9 @@
       // Temporizador
       let timerSegundos = 0;
       let timerLimite  = 0; // 0 = desligado
+      // Opções do temporizador (segundos): 0 = desligado, de 15 em 15 min até 2h
+      const TIMER_VALORES = [0, 900, 1800, 2700, 3600, 4500, 5400, 6300, 7200];
+      const timerBtnId = v => 'toggle-timer-' + (v === 0 ? 'off' : v);
       let timerRodando = false;
       let timerInterval = null;
 
@@ -3826,10 +3837,10 @@
         $('toggle-wake-nao').className = 'toggle-btn' + (!wake ? ' ativo' : '');
 
         const tl = _cfgTemp.timerLimite || 0;
-        [['toggle-timer-off',0],['toggle-timer-1800',1800],['toggle-timer-3600',3600],['toggle-timer-5400',5400],['toggle-timer-7200',7200]]
-          .forEach(([id, v]) => {
-            const el = $(id); if (el) el.className = 'toggle-btn' + (v === tl ? ' ativo' : '');
-          });
+        TIMER_VALORES.forEach(v => {
+          const el = $(timerBtnId(v));
+          if (el) el.className = 'toggle-btn' + (v === tl ? ' ativo' : '');
+        });
       }
 
       function setModalidadeConfig(mod) {
@@ -3922,10 +3933,13 @@
       // ============================================================
       // TEMPORIZADOR
       // ============================================================
+      // >= 1h -> H:MM:SS (ex.: 1:15:00) | < 1h -> MM:SS (ex.: 59:59)
       function formatarTempo(s) {
-        const m = Math.floor(s / 60);
-        const ss = s % 60;
-        return `${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+        s = Math.max(0, Math.floor(s));
+        const h  = Math.floor(s / 3600);
+        const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
       }
 
       function renderTimer() {
@@ -4018,11 +4032,9 @@
       function setTimerConfig(seg) {
         // Grava apenas no temp — aplicado de verdade ao clicar Salvar
         _cfgTemp.timerLimite = seg;
-        const ids  = ['toggle-timer-off','toggle-timer-1800','toggle-timer-3600','toggle-timer-5400','toggle-timer-7200'];
-        const vals = [0, 1800, 3600, 5400, 7200];
-        ids.forEach((id, i) => {
-          const el = $(id);
-          if (el) el.className = 'toggle-btn' + (vals[i] === seg ? ' ativo' : '');
+        TIMER_VALORES.forEach(v => {
+          const el = $(timerBtnId(v));
+          if (el) el.className = 'toggle-btn' + (v === seg ? ' ativo' : '');
         });
       }
 
